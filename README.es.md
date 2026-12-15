@@ -2,7 +2,7 @@
 
 **Firmware ampliado para el NanoVNA-F original (primera generación)** · **v0.4.0-RC1**
 
-[English](README.md) · [Compilación](BUILD.md) · [Manual](USER-MANUAL.md) · [Validación](VALIDATION.md) · [Cambios de versión](CHANGELOG-RF-TOOLBOX.md)
+[English](README.md) · [Compilación](BUILD.md) · [Manual](USER-MANUAL.es.md) · [Validación](VALIDATION.md) · [Cambios de versión](CHANGELOG-RF-TOOLBOX.md)
 
 RF Toolbox es una extensión independiente del firmware libre [NanoVNA-DipStick](https://github.com/HamRadioDude/NanoVNA-DipStick). Nació de la necesidad de aprovechar mejor el hardware existente y disponer de un instrumento de diagnóstico de RF más versátil, tanto en banco como en campo, preservando la simplicidad y autonomía de DipStick. No requiere modificaciones electrónicas ni reemplazar el bootloader original en el equipo ensayado.
 
@@ -35,7 +35,7 @@ Fotografías del NanoVNA-F en funcionamiento real.
 | <a href="doc/rf-toolbox/photos/tdr-detail.jpg"><img src="doc/rf-toolbox/photos/tdr-detail.jpg" alt="Vista TDR DETAIL en el instrumento real" width="260"></a> | <a href="doc/rf-toolbox/photos/pc-link.jpg"><img src="doc/rf-toolbox/photos/pc-link.jpg" alt="NanoVNA-F conectado a NanoVNA Saver" width="260"></a> |
 | Reflexión en el dominio de distancia; marcador a 1,04 m. | Medición asistida por computadora mediante NanoVNA Saver. |
 
-Más ejemplos en el [manual de usuario](USER-MANUAL.md#real-hardware-examples) y en el [barrido real del filtro CW con NanoVNA Saver (20 segmentos)](verification/hardware-20261214/NanovnaSaver_DipStick_USB_20segmentos.webp). Las lecturas ilustran el funcionamiento; no certifican exactitud ni resolución.
+Consultar el [manual de usuario ilustrado](USER-MANUAL.es.md) para calibración, manejo, ejemplos y resolución de problemas. Más fotografías en la [galería del equipo](doc/rf-toolbox/photos) y en el [barrido real del filtro CW con NanoVNA Saver (20 segmentos)](verification/hardware-20261214/NanovnaSaver_DipStick_USB_20segmentos.webp). Las lecturas ilustran el funcionamiento; no certifican exactitud ni resolución.
 
 **Compatibilidad:** exclusivamente NanoVNA-F v1 original, STM32F103VE. No instalar el BIN en NanoVNA-F V2/V3, H o H4. Los demás targets heredados quedan fuera de la validación de esta RC.
 

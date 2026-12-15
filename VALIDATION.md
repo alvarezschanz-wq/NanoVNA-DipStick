@@ -17,4 +17,4 @@ Known limits: original F1 only; transmission correction is not full two-port SOL
 
 Before a stable release: normal bench/field use, repeated power cycles and tool transitions, independent load/known-length checks across TDR views, physical HPF/BRF checks, prolonged Saver sessions. Fix only reproducible defects in a new RC. Optional stack high-water measurement belongs in a separate diagnostic branch.
 
-[Real hardware photographs](USER-MANUAL.md#real-hardware-examples) document operation of the instrument. Displayed readings are not independent metrological reference results.
+[Real hardware photographs](doc/rf-toolbox/photos) document operation of the instrument. Displayed readings are not independent metrological reference results.

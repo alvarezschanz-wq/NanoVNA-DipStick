@@ -37,7 +37,7 @@ Photographs of the NanoVNA-F in actual operation.
 | <a href="doc/rf-toolbox/photos/tdr-detail.jpg"><img src="doc/rf-toolbox/photos/tdr-detail.jpg" alt="TDR detail view on the physical instrument" width="260"></a> | <a href="doc/rf-toolbox/photos/pc-link.jpg"><img src="doc/rf-toolbox/photos/pc-link.jpg" alt="NanoVNA-F connected to NanoVNA Saver" width="260"></a> |
 | Distance-domain reflection; the marker reads 1.04 m. | Computer-assisted measurement with NanoVNA Saver. |
 
-More hardware photographs and measurement examples are in the [user manual](USER-MANUAL.md#real-hardware-examples). See also the [actual CW filter sweep in NanoVNA Saver (20 segments)](verification/hardware-20261214/NanovnaSaver_DipStick_USB_20segmentos.webp). Displayed readings illustrate operation; they are not certified accuracy or resolution results.
+The [complete illustrated user manual](USER-MANUAL.md) includes step-by-step calibration, controls, measurement examples and troubleshooting. Additional real photographs are in [the hardware gallery](doc/rf-toolbox/photos). See also the [actual CW filter sweep in NanoVNA Saver (20 segments)](verification/hardware-20261214/NanovnaSaver_DipStick_USB_20segmentos.webp). Displayed readings illustrate operation; they are not certified accuracy or resolution results.
 
 ## Compatibility and status
 
