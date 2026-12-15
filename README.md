@@ -17,19 +17,33 @@ RF Toolbox extends the original [NanoVNA-DipStick](https://github.com/HamRadioDu
 
 The original S11 tools, Antenna Check, Cable Check and Coax Test are retained. The project prioritizes ease of use, extending hardware life and retaining the original user experience.
 
-## Screenshots
+## Real hardware in use
 
-| Filter Check (simulated BPF) | TDR Auto Range (simulated) |
-|---|---|
-| ![Filter Check simulator](verification/filter_alpha2/Filter_Check_BPF_sim.png) | ![TDR simulator](verification/alpha3d/TDR_AUTO_sim.png) |
+Photographs of the NanoVNA-F in actual operation.
 
-[Physical CW filter measurement with NanoVNA Saver (20 segments)](verification/hardware-20261214/NanovnaSaver_DipStick_USB_20segmentos.webp). Simulator screenshots are not physical measurements.
+<p align="center">
+  <a href="doc/rf-toolbox/photos/bench-filter.jpg"><img src="doc/rf-toolbox/photos/bench-filter.jpg" alt="Original NanoVNA-F connected to a filter under test" width="360"></a>
+</p>
+
+<p align="center"><em>Standalone RF measurements on the original hardware.</em></p>
+
+| Vector S21 | Universal Filter Check |
+|:---:|:---:|
+| <a href="doc/rf-toolbox/photos/s21-magnitude.jpg"><img src="doc/rf-toolbox/photos/s21-magnitude.jpg" alt="S21 magnitude of a CW filter" width="260"></a> | <a href="doc/rf-toolbox/photos/bpf-results.jpg"><img src="doc/rf-toolbox/photos/bpf-results.jpg" alt="BPF characterization results" width="260"></a> |
+| Magnitude response of a CW filter around 4.432 MHz. | On-device filter parameters, without manual calculations. |
+
+| Graphical TDR | USB PC Link |
+|:---:|:---:|
+| <a href="doc/rf-toolbox/photos/tdr-detail.jpg"><img src="doc/rf-toolbox/photos/tdr-detail.jpg" alt="TDR detail view on the physical instrument" width="260"></a> | <a href="doc/rf-toolbox/photos/pc-link.jpg"><img src="doc/rf-toolbox/photos/pc-link.jpg" alt="NanoVNA-F connected to NanoVNA Saver" width="260"></a> |
+| Distance-domain reflection; the marker reads 1.04 m. | Computer-assisted measurement with NanoVNA Saver. |
+
+More hardware photographs and measurement examples are in the [user manual](USER-MANUAL.md#real-hardware-examples). See also the [actual CW filter sweep in NanoVNA Saver (20 segments)](verification/hardware-20261214/NanovnaSaver_DipStick_USB_20segmentos.webp). Displayed readings illustrate operation; they are not certified accuracy or resolution results.
 
 ## Compatibility and status
 
 > **Only for the original NanoVNA-F v1 based on STM32F103VE, using the F1 build. Do not flash this image onto NanoVNA-F V2/V3, H or H4.** Other hardware targets in the inherited source tree are not part of this release's validation.
 
-RC1 freezes the functionally tested alpha3e firmware. Native mathematical, protocol and navigation regression tests are included. This is a release candidate, not a metrological certification. Read [known limitations](VALIDATION.md) and the [installation instructions](BUILD.md) before flashing. A binary built from this source retains the alpha3e internal identifier deliberately.
+Version 0.4.0-RC1 has been functionally tested on the original NanoVNA-F. Automated regression tests are included. Read the [known limitations](VALIDATION.md) and [installation instructions](BUILD.md) before updating the instrument.
 
 ## Getting started
 
@@ -39,6 +53,5 @@ RC1 freezes the functionally tested alpha3e firmware. Native mathematical, proto
 
 ## Credits and license
 
-Based on HamRadioDude's NanoVNA-DipStick, tag [f-0.1](https://github.com/HamRadioDude/NanoVNA-DipStick/releases/tag/f-0.1) (`e69af70724b7abc4de6ca1adeb8793e85fff44a9`), which builds on DiSlord's NanoVNA-D and edy555's NanoVNA. RF Toolbox development and hardware validation: Leonardo (LU1WBA), with AI-assisted development and testing. See [AUTHORS.md](AUTHORS.md). Distributed under [GNU GPL v3](LICENSE); original third-party notices are retained.
+Based on [HamRadioDude's NanoVNA-DipStick](https://github.com/HamRadioDude/NanoVNA-DipStick), with thanks to DiSlord, edy555 and the wider NanoVNA community. RF Toolbox development and hardware validation: Leonardo (LU1WBA), with AI-assisted development and testing. See [AUTHORS.md](AUTHORS.md). Distributed under [GNU GPL v3](LICENSE); original third-party notices are retained.
 
-The [historical upstream README](README-UPSTREAM.md) and original manuals are preserved for reference; they are not installation instructions for RF Toolbox.

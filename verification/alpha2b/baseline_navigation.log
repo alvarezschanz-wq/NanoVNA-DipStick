@@ -1,6 +1,0 @@
-  ok   view ADV sel -1 (got ADV sel 0)
-  ok   alpha2 Advanced has no dedicated Filter Check entry
-  ok   view S21_SETUP sel 0 (got S21_SETUP sel 0)
-  ok   alpha2 real S21 Setup contains Filter Check and Filter type
-  ok   alpha2 actual touch path opens filter graph
-alpha2 baseline navigation: 0 failure(s)

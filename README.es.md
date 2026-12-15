@@ -2,7 +2,7 @@
 
 **Firmware ampliado para el NanoVNA-F original (primera generación)** · **v0.4.0-RC1**
 
-[English](README.md) · [Compilación](BUILD.md) · [Manual](USER-MANUAL.md) · [Validación](VALIDATION.md) · [Historial](CHANGELOG-RF-TOOLBOX.md)
+[English](README.md) · [Compilación](BUILD.md) · [Manual](USER-MANUAL.md) · [Validación](VALIDATION.md) · [Cambios de versión](CHANGELOG-RF-TOOLBOX.md)
 
 RF Toolbox es una extensión independiente del firmware libre [NanoVNA-DipStick](https://github.com/HamRadioDude/NanoVNA-DipStick). Nació de la necesidad de aprovechar mejor el hardware existente y disponer de un instrumento de diagnóstico de RF más versátil, tanto en banco como en campo, preservando la simplicidad y autonomía de DipStick. No requiere modificaciones electrónicas ni reemplazar el bootloader original en el equipo ensayado.
 
@@ -15,8 +15,30 @@ RF Toolbox es una extensión independiente del firmware libre [NanoVNA-DipStick]
 
 Se conservan las herramientas S11, Antenna Check, Cable Check y Coax Test. La filosofía es simplificar y medir, prolongando la vida útil del hardware.
 
+## El instrumento en funcionamiento
+
+Fotografías del NanoVNA-F en funcionamiento real.
+
+<p align="center">
+  <a href="doc/rf-toolbox/photos/bench-filter.jpg"><img src="doc/rf-toolbox/photos/bench-filter.jpg" alt="NanoVNA-F original conectado a un filtro bajo ensayo" width="360"></a>
+</p>
+
+<p align="center"><em>Mediciones autónomas de RF sobre el hardware original.</em></p>
+
+| Transmisión S21 | Filter Check universal |
+|:---:|:---:|
+| <a href="doc/rf-toolbox/photos/s21-magnitude.jpg"><img src="doc/rf-toolbox/photos/s21-magnitude.jpg" alt="Magnitud S21 de un filtro CW" width="260"></a> | <a href="doc/rf-toolbox/photos/bpf-results.jpg"><img src="doc/rf-toolbox/photos/bpf-results.jpg" alt="Resultados de caracterización BPF" width="260"></a> |
+| Respuesta de magnitud de un filtro CW alrededor de 4,432 MHz. | Parámetros del filtro calculados directamente en el instrumento. |
+
+| TDR gráfico | PC Link USB |
+|:---:|:---:|
+| <a href="doc/rf-toolbox/photos/tdr-detail.jpg"><img src="doc/rf-toolbox/photos/tdr-detail.jpg" alt="Vista TDR DETAIL en el instrumento real" width="260"></a> | <a href="doc/rf-toolbox/photos/pc-link.jpg"><img src="doc/rf-toolbox/photos/pc-link.jpg" alt="NanoVNA-F conectado a NanoVNA Saver" width="260"></a> |
+| Reflexión en el dominio de distancia; marcador a 1,04 m. | Medición asistida por computadora mediante NanoVNA Saver. |
+
+Más ejemplos en el [manual de usuario](USER-MANUAL.md#real-hardware-examples) y en el [barrido real del filtro CW con NanoVNA Saver (20 segmentos)](verification/hardware-20261214/NanovnaSaver_DipStick_USB_20segmentos.webp). Las lecturas ilustran el funcionamiento; no certifican exactitud ni resolución.
+
 **Compatibilidad:** exclusivamente NanoVNA-F v1 original, STM32F103VE. No instalar el BIN en NanoVNA-F V2/V3, H o H4. Los demás targets heredados quedan fuera de la validación de esta RC.
 
-RC1 congela alpha3e, validada funcionalmente por el operador sobre su equipo; no constituye certificación metrológica. El identificador interno permanece en alpha3e. Consultar [LEEME-V0.4.0-RC1.md](LEEME-V0.4.0-RC1.md) y [VALIDACION-V0.4.0-RC1.md](VALIDACION-V0.4.0-RC1.md) para instrucciones y resultados en castellano, y [BUILD.md](BUILD.md) antes de instalar. Las capturas sintéticas y las pruebas sobre hardware se distinguen en la documentación.
+La versión 0.4.0-RC1 fue validada funcionalmente sobre el NanoVNA-F original. Consultá [las instrucciones en castellano](LEEME-V0.4.0-RC1.md) y [las limitaciones conocidas](VALIDACION-V0.4.0-RC1.md) antes de actualizar el instrumento.
 
 Agradecimientos a HamRadioDude, DiSlord, edy555 y a la comunidad NanoVNA. Desarrollo y validación física de RF Toolbox: Leonardo (LU1WBA), con asistencia de IA. Licencia [GNU GPL v3](LICENSE). Ver [AUTHORS.md](AUTHORS.md).

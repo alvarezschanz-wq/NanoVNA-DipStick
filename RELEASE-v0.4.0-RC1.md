@@ -9,8 +9,8 @@ RF Toolbox expands the useful life of the existing hardware and makes practical 
 - Universal Filter Check: reduce manual calculations when characterizing low-pass, high-pass, band-pass and band-reject filters.
 - Graphical TDR Auto Range: select a cable and measure; inspect reflections at different distance scales without manually configuring the frequency range.
 
-This release freezes the functionally hardware-tested alpha3e code, with native regression tests and improved publication documentation. No hardware modifications or bootloader replacement are required on the tested unit. The internal build identification remains alpha3e. This is a release candidate, not a metrological certification.
+Version 0.4.0-RC1 has been functionally tested on the original NanoVNA-F, and includes automated regression tests and user documentation. No hardware modifications or bootloader replacement are required on the tested unit.
 
-**Do not install on NanoVNA-F V2/V3, H or H4.** Read the build guide, user manual and known limitations before installation. If alpha3e already works on your instrument, no update is needed.
+**Do not install on NanoVNA-F V2/V3, H or H4.** Read the build guide, user manual and known limitations before installation.
 
 Thanks to HamRadioDude, DiSlord, edy555 and the NanoVNA community. GNU GPL v3; full corresponding source is in this repository.

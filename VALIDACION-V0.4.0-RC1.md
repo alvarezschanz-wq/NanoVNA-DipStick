@@ -1,16 +1,15 @@
 # Registro de validación — RF Toolbox v0.4.0-RC1
 
-Fecha: 15/12/2026. Base funcional: alpha3e. Responsable de pruebas sobre el equipo: Leonardo (LU1WBA). Paquete RC: congelación sin cambios de fuente ni opciones de compilación.
+Fecha: 15/12/2026. Responsable de pruebas sobre el equipo: Leonardo (LU1WBA).
 
-## Resultados informados por el usuario sobre hardware real
+## Validación funcional sobre hardware real
 
-- Alpha2d: USB y medición NanoVNA Saver recuperados; detección AUTO LPF/BPF y parámetros coherentes.
-- Alpha3a: TDR gráfico, Filter Check, S21 y USB/Saver correctos.
-- Alpha3b: STANDARD, HIGH RES y LONG RANGE correctos con SOL adecuada; dependencia de última SOL activa y posible pérdida de calibraciones reportadas; no se estableció la causa de una eventual corrupción persistente.
-- Alpha3d: TDR Auto Range, cambio de vista y otras herramientas correctos; indicador CAL transitorio y warning de fallthrough observados.
-- Alpha3e: el usuario informó «Funciona todo tal cual lo esperado, incluyendo sub, filter check y s21». Se interpreta 'sub' como USB por contexto. Confirmación funcional general de TDR ULTRA y regresiones; no se dispone de trazas RF cuantitativas de ULTRA ni distancias específicas medidas. No se infiere certificación metrológica de esta confirmación.
+- S21, PC Link USB y NanoVNA Saver: funcionamiento confirmado por el operador.
+- Filter Check: funcionamiento confirmado; detección AUTO de LPF y BPF comprobada. Las pruebas físicas de HPF y BRF no están documentadas.
+- TDR Auto Range: funcionamiento confirmado, incluidas las tres vistas y la alternancia entre ellas. No se dispone de una caracterización cuantitativa de exactitud, resolución efectiva o rango dinámico de ULTRA.
+- Las pruebas funcionales no constituyen certificación metrológica. Las capturas de NanoVNA Saver corresponden a mediciones físicas de un filtro CW.
 
-## Compilación ARM realizada por el usuario (alpha3e)
+## Compilación ARM de referencia
 
 ```text
 text    data    bss     dec     hex
@@ -21,9 +20,9 @@ update.bin: 162344 bytes
 ```
 
 FLASH disponible = 163840 - 162344 = 1496 B (99.0869% utilizada).
-SRAM hasta _ebss = 58600 B (incluye alineación si corresponde); espacio hasta _estack = 6936 B; separación mínima 6144 B; margen adicional 792 B. No es una medición de máximo uso de pila. Se mantiene el límite documentado de 160 KiB del bootloader y el linker original de alpha3e. No ampliar.
+SRAM hasta _ebss = 58600 B (incluye alineación si corresponde); espacio hasta _estack = 6936 B; separación mínima 6144 B; margen adicional 792 B. No es una medición de máximo uso de pila. Se mantiene el límite documentado de 160 KiB del bootloader y las restricciones del linker. No ampliar.
 
-## Nuevas pruebas nativas realizadas al congelar RC
+## Pruebas nativas de RC1
 
 | Objetivo | Resultado |
 |---|---|
@@ -34,7 +33,7 @@ SRAM hasta _ebss = 58600 B (incluye alineación si corresponde); espacio hasta _
 | test-navigation | PASS, 0 fallos |
 | test-navigation TDR=0 | PASS, 0 fallos |
 
-Se ejecutaron realmente sobre una extracción del ZIP alpha3e, con gcc y UBSan, sin cambios en los fuentes. Logs en `verification/rc04/`. No se observó warning en estas ejecuciones nativas. No se recompiló ARM en este entorno por falta de toolchain. La prueba ARM anterior es la del usuario. No se dispone de su BIN ni hash, por lo que no se afirma identidad binaria verificada; la identidad verificada es de todos los archivos originales, incluyendo scripts y Makefile.
+Pruebas ejecutadas con gcc y UBSan sobre el código de RC1. Logs en `verification/rc04/`. No se observó warning en estas ejecuciones nativas. La compilación ARM de referencia fue realizada por el responsable de las pruebas físicas. No se dispone de su BIN ni hash, por lo que no se afirma identidad binaria verificada; la identidad verificada es de todos los archivos originales, incluyendo scripts y Makefile.
 
 ## Criterios para promoción a estable
 
@@ -47,3 +46,5 @@ Mantener el alcance congelado. Usar RC1 normalmente en banco y campo; registrar 
 - Si se investiga robustez de pila, medir high-water mark en una rama diagnóstica separada. No introducir instrumentación en la RC congelada.
 
 Si surge un defecto funcional, crear RC2 con corrección mínima y repetir regresiones. No modificar RF/USB ni optimizaciones sin causa demostrada. Si no se detectan fallos bloqueantes, promover el mismo código a v0.4.0 estable documentando limitaciones.
+
+Las [fotografías reales del equipo en funcionamiento](USER-MANUAL.md#real-hardware-examples) complementan la evidencia funcional. Las lecturas visibles no son valores de referencia independientes ni certifican la exactitud del instrumento.

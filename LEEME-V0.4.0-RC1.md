@@ -2,9 +2,7 @@
 
 15/12/2026 | NanoVNA-F original (v1), STM32F103VE.
 
-**Congelación funcional de v0.4-RF-Toolbox-alpha3e.** Los 1.460 archivos de la versión base se conservan byte por byte, incluidos Makefile, drivers, linker, pruebas, textos e identificadores del firmware. RC1 es una etiqueta de distribución; no es un nuevo BIN ni una certificación metrológica. Si alpha3e ya está instalado y funciona, no es necesario actualizar.
-
-Este documento y `VALIDACION-V0.4.0-RC1.md` prevalecen sobre los estados y presupuestos históricos de los LEEME anteriores, incluido el de v0.3.0-RC1. Se conservan la licencia, la autoría y la documentación histórica del proyecto original.
+Versión candidata de RF Toolbox, validada funcionalmente sobre el NanoVNA-F original. La versión no constituye una certificación metrológica.
 
 ## Compilar en WSL
 
@@ -13,13 +11,13 @@ Herramientas: GNU ARM Embedded, binutils, newlib, gcc nativo, make y Python 3. S
 Desde la raíz del proyecto:
 
 ```bash
-sha256sum -c verification/rc04/alpha3e-files.sha256
+sha256sum -c verification/publication-files.sha256
 make -C NANOVNA_F clean
 make -C NANOVNA_F test-tdr test-filter test-s21 test-usb test-navigation
 make -C NANOVNA_F prepare-update
 ```
 
-Los nombres de salida y la identificación de arranque permanecen deliberadamente iguales: `NANOVNA_F/build/flash-alpha3e/update.bin` y `RF Toolbox V0.4-RFa3e`. PC Link conserva `version` = `0.3.0` e `info` de USB-alpha2 por compatibilidad. No se incluye un BIN compilado nuevo.
+Archivo de salida e identificación de arranque: `NANOVNA_F/build/flash-alpha3e/update.bin` y `RF Toolbox V0.4-RFa3e`. PC Link informa `version` = `0.3.0` por compatibilidad.
 
 ```bash
 arm-none-eabi-size NANOVNA_F/build/NanoVNA-F_DipStick-V0.4-RF-Toolbox-alpha3e.elf
@@ -28,15 +26,15 @@ arm-none-eabi-nm -n NANOVNA_F/build/NanoVNA-F_DipStick-V0.4-RF-Toolbox-alpha3e.e
 (cd NANOVNA_F/build/flash-alpha3e && sha256sum -c SHA256SUMS.txt)
 ```
 
-Referencia del equipo probado: BIN 162344 B; `_ebss=0x2000e4e8`, `_estack=0x20010000`. Pueden existir diferencias de tamaño entre toolchains. El linker limita FLASH a 163840 B y exige 6144 B de separación mínima de pila. No alterar estas protecciones. Usar solo el BIN preparado y verificado. Conservar copia del BIN funcional alpha3e y seguir el procedimiento original de update.bin; no borrar toda la Flash ni modificar el bootloader. No usar update.all para este firmware.
+Referencia del equipo probado: BIN 162344 B; `_ebss=0x2000e4e8`, `_estack=0x20010000`. Pueden existir diferencias de tamaño entre toolchains. El linker limita FLASH a 163840 B y exige 6144 B de separación mínima de pila. No alterar estas protecciones. Usar solo el BIN preparado y verificado. Conservar copia de un BIN funcional y seguir el procedimiento original de update.bin; no borrar toda la Flash ni modificar el bootloader. No usar update.all para este firmware.
 
 ## Operación
 
 - S11: herramientas originales y calibración SOL normal.
-- Advanced > Transmission S21: configurar rango, puntos y slot. ISOLATION con ambos puertos terminados separadamente en 50 ohm; THRU con conexión entre puertos. Modelo de tracking/isolation, no corrección completa de 12 términos. Ver `LEEME-S21.md`.
-- Filter Check: análisis AUTO/LPF/HPF/BPF/BRF. Ver `LEEME-UNIVERSAL.md`. La medición RAW no equivale a pérdida de inserción calibrada.
-- Advanced > PC Link (USB): NanoVNA Saver por COM. RAW al entrar; calibrar en PC o habilitar explícitamente `cal on` con calibraciones locales válidas y corrección PC deshabilitada. No duplicar correcciones. Hasta 201 puntos por segmento, frecuencias enteras. Ver `LEEME-USB.md`.
-- Advanced > TDR Graph: seleccionar coaxial o VF personalizado y MEASURE. VIEW alterna las adquisiciones válidas sin otro barrido. El algoritmo abre inicialmente OVERVIEW o DETAIL; ULTRA sigue experimental y se consulta manualmente (salvo que sea la única vista válida). No se necesita seleccionar frecuencia. Ver `LEEME-ALPHA3D.md` y `LEEME-ALPHA3E.md`.
+- Advanced > Transmission S21: configurar rango, puntos y slot. ISOLATION con ambos puertos terminados separadamente en 50 ohm; THRU con conexión entre puertos. Modelo de tracking/isolation, no corrección completa de 12 términos.
+- Filter Check: análisis AUTO/LPF/HPF/BPF/BRF. La medición RAW no equivale a pérdida de inserción calibrada.
+- Advanced > PC Link (USB): NanoVNA Saver por COM. RAW al entrar; calibrar en PC o habilitar explícitamente `cal on` con calibraciones locales válidas y corrección PC deshabilitada. No duplicar correcciones. Hasta 201 puntos por segmento, frecuencias enteras.
+- Advanced > TDR Graph: seleccionar coaxial o VF personalizado y MEASURE. VIEW alterna las adquisiciones válidas sin otro barrido. El algoritmo abre inicialmente OVERVIEW o DETAIL; ULTRA sigue experimental y se consulta manualmente (salvo que sea la única vista válida). No se necesita seleccionar frecuencia.
 
 | Vista TDR | SOL | Frecuencias | Resolución nominal | Alcance mostrado |
 |---|---|---|---:|---:|
@@ -50,4 +48,4 @@ Valores para VF 0.66 y 201 puntos. Ventana Hann; la separación efectiva entre e
 
 ## Trazabilidad
 
-`verification/rc04/alpha3e-files.sha256` verifica todos los archivos originales (rutas relativas a la raíz). `verification/rc04/native-tests.log` y `tdr-disabled.log` registran las nuevas ejecuciones nativas. `verification/rc04/base-archive.sha256` registra el hash del ZIP base. `VALIDACION-V0.4.0-RC1.md` distingue confirmaciones físicas, simulaciones y aspectos pendientes. La documentación y logs son los únicos archivos añadidos.
+`verification/publication-files.sha256` verifica los archivos del repositorio publicado (excepto el propio manifiesto). Los registros nativos de RC1 están en `verification/rc04/`. Consultar [VALIDACION-V0.4.0-RC1.md](VALIDACION-V0.4.0-RC1.md) para las pruebas y limitaciones.
