@@ -1,0 +1,4 @@
+PASS native integrated syntax -DDT_F1_S21 -DDT_F1_USB -DDT_F1_FILTER
+PASS native integrated syntax -DDT_F1_S21 -DDT_F1_USB
+PASS native integrated syntax -DDT_F1_S21
+PASS native integrated syntax 

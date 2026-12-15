@@ -23,6 +23,9 @@
 #include "hw.h"
 #include "rf.h"
 #include "dt_gfx.h"
+#ifdef DT_F1_USB
+#include "../NANOVNA_F/usb_cdc.h"
+#endif
 
 //------------------------------------------------------------------------------
 // The NanoVNA-D names DipStick is written against
@@ -170,7 +173,7 @@ static struct { bool enabled; int type; } trace[TRACES_MAX];
 static int ui_mode = UI_NORMAL;
 static uint16_t operation_requested, redraw_request, last_button;
 static systime_t last_button_down_ticks;
-static uint16_t spi_buffer[SPI_BUFFER_SIZE];
+static uint16_t spi_buffer[SPI_BUFFER_SIZE] __attribute__((aligned(4)));
 
 static uint32_t checksum(const void *p, uint32_t len) {
   const uint32_t *w = (const uint32_t *)p;
@@ -195,11 +198,18 @@ static const properties_t *get_properties(int id) {
   if (p->magic != FV2_MAGIC || p->checksum != checksum(p, offsetof(properties_t, checksum))) return NULL;
   return p;
 }
+#ifdef DT_F1_S21
+#include "../NANOVNA_F/s21_store.h"
+#endif
 static bool caldata_verify(int id) { return get_properties(id) != NULL; }
 static int caldata_save(int id) {
   if (id < 0 || id >= SAVEAREA_MAX) return -1;
   current_props.magic = FV2_MAGIC;
   current_props.checksum = checksum(&current_props, offsetof(properties_t, checksum));
+#ifdef DT_F1_S21
+  const s21_meta_t *m = s21_get(id);
+  if (m) return s21_preserve_on_s11_save(id,m);
+#endif
   return flash2_erase(SLOT_ADDR(id), 0x2000) && flash2_write(SLOT_ADDR(id), &current_props, sizeof current_props) ? 0 : -1;
 }
 static int load_properties(int id) {
@@ -302,7 +312,11 @@ static bool sweep(bool break_on_operation) {
     freq_t f = getFrequency(i);
     cf_t g;
     rf_set_freq(f);
+#ifdef DT_F1_S21
+    if (!rf_measure_s11(&g, sweep_nsamp)) return false;  // do not publish a failed path restore as a valid sweep
+#else
     rf_measure_s11(&g, sweep_nsamp);
+#endif
     float d[2] = {g.re, g.im};
     if (apply) {
       float c[3][2];
@@ -578,6 +592,18 @@ void dt_ui_start(void);
 void dt_ui_enter(void);
 #include "../vna_modules/dt_analyzer.c"
 #include "../vna_modules/dt_ui.c"
+#ifdef DT_F1_USB
+/* alpha2d: recover the RC1 optimization level for the PC RF adapter only.
+ * Keep the rest of the size-optimized application and RF/USB drivers intact. */
+#ifdef DT_F1_PC_O2
+#pragma GCC push_options
+#pragma GCC optimize ("O2")
+#endif
+#include "../NANOVNA_F/pc_rf.h"
+#ifdef DT_F1_PC_O2
+#pragma GCC pop_options
+#endif
+#endif
 #include "callsign.c"
 
 static void drive_sector(uint32_t sector, uint8_t *buf) { spi_flash_read(sector * 512u, buf, 512); }
@@ -609,6 +635,10 @@ __attribute__((noreturn)) void fault_show(const uint32_t *frame) {
 }
 #endif
 
+#ifdef DT_F1_PC_O2
+/* Includes the USB polling loop; match RC1's -O2 for this function. */
+__attribute__((optimize("O2")))
+#endif
 int main(void) {
   __asm volatile ("cpsid i");
   for (int n = 0; n < 3; n++) { NVIC_ICER(n) = 0xFFFFFFFF; NVIC_ICPR(n) = 0xFFFFFFFF; }
@@ -633,7 +663,13 @@ int main(void) {
   delay_ms(3000);
 #endif
 #ifdef DT_F1                                // never run on a real unit: say so, for reports
+#ifdef DT_F1_TDR
+  text(LCD_W / 2, 440, &dt_font_body, C_MUTED, C_BG, 1, "RF Toolbox V0.4-RFa3e");
+#elif defined(DT_F1_FILTER)
+  text(LCD_W / 2, 440, &dt_font_body, C_MUTED, C_BG, 1, "RF Toolbox V0.4-RFa2d");
+#else
   text(LCD_W / 2, 440, &dt_font_body, C_MUTED, C_BG, 1, "Experimental build for the original NanoVNA-F");
+#endif
   { // signal levels at 10 MHz, for reports: both should be well above the noise with nothing connected
     rf_meas_t m; char b[48], *p = b;
     rf_set_freq(10000000u);
@@ -667,11 +703,47 @@ int main(void) {
   dt_ui_start();
   redraw_request = REDRAW_ALL;
   for (;;) {
+#ifdef DT_F1_USB
+    /* Isolated polling session: no local sweeps, UI drawing or Flash writes.
+       Enter only from the Advanced menu; leave by pressing the middle key. */
+    if (U.view == V_PC_LINK) {
+      if (U.dirty) dt_render();
+      f1_usb_start();
+      bool released=false;
+      for (;;) {
+        f1_usb_poll();
+        (void)now_ms();
+        if (!(buttons() & BTN_MID)) released=true;
+        else if (released) break;
+      }
+      f1_usb_stop();
+      T21.have=0; /* remote scan overwrote measured[1]; never present it as local */
+      while (buttons() & BTN_MID) { (void)now_ms(); delay_ms(5); }
+      operation_requested=OP_NONE;
+      dt_go(V_ADV,A_PC_LINK);
+      dt_render();
+      continue;
+    }
+#endif
+#ifdef DT_F1_S21
+    bool was_s21 = U.view == V_S21_CHART;
+    bool completed = false;
+    if (was_s21) completed = dt_s21_sweep(true);
+    else if (dt_s21_idle_view()) delay_ms(5);
+    else completed = sweep(true);
+#else
     bool completed = sweep(true);
+#endif
     input_poll();
     dt_ui_input();
     operation_requested = OP_NONE;
+#ifdef DT_F1_S21
+    // A key may have changed modes after the sweep. Never notify the other
+    // analyzer of a completed sweep belonging to the previous receiver path.
+    if (completed && was_s21 == (U.view == V_S21_CHART)) redraw_request |= REDRAW_PLOT;
+#else
     if (completed) redraw_request |= REDRAW_PLOT;
+#endif
     redraw_request |= REDRAW_BATTERY;
     if (dt_ui_draw(redraw_request)) redraw_request = 0;
   }

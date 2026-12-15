@@ -28,9 +28,22 @@ enum {
   DT_SCR_CABLE,        // cable length, loss and far end
   DT_SCR_HELP,         // help text for a screen (note), paragraphs split by '\n'
   DT_SCR_COAXT,        // Coax Test: length, open, short, Z0 and VF
+#ifdef DT_F1_S21
+  DT_SCR_S21_CAL,      // independent transmission calibration wizard
+#endif
 };
 
-enum { DT_CHART_SWR = 0, DT_CHART_SMITH, DT_CHART_RX, DT_CHART_COUNT };
+enum { DT_CHART_SWR = 0, DT_CHART_SMITH, DT_CHART_RX, DT_CHART_COUNT
+#ifdef DT_F1_S21
+, DT_CHART_S21_DB, DT_CHART_S21_PHASE
+#ifdef DT_F1_FILTER
+, DT_CHART_FILTER
+#endif
+#endif
+#ifdef DT_F1_TDR
+, DT_CHART_TDR
+#endif
+};
 
 // Analyzer result flags (same meaning as in dt_analyzer.c)
 #define DTM_DIP_BELOW  0x01
@@ -52,7 +65,11 @@ extern uint8_t dt_help_clipped;      // set by the last help page drawn if any o
 #define NDASH  "\x83"
 
 #define DT_CURVE_MAX  64
-#define DT_CHART_MAX  101
+#ifdef DT_F1_S21
+#define DT_CHART_MAX 201
+#else
+#define DT_CHART_MAX 101
+#endif
 
 typedef struct {
   const char *label;

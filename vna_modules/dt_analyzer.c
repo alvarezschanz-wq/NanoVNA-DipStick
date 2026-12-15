@@ -406,6 +406,15 @@ void dt_enter(void) {
   plot_set_measure_mode(MEASURE_DT_ANALYZER);
 }
 
+#ifdef DT_F1_TDR
+/* Wide SOL is deliberately reserved for the exact TDR grid, not ordinary interpolated measurements. */
+#define DT_TDR_WIDE_LO 45000000U
+#define DT_TDR_WIDE_HI 1300000000U
+#define DT_TDR_WIDE_SLOT (SAVEAREA_MAX-1)
+static bool dt_is_wide_sol(const properties_t *p) {
+  return p && p->_cal_frequency0==DT_TDR_WIDE_LO && p->_cal_frequency1==DT_TDR_WIDE_HI;
+}
+#endif
 // Saved slot whose calibration covers [lo, hi] with the smallest span
 static int dt_find_cal_slot(freq_t lo, freq_t hi) {
   int best = -1;
@@ -413,6 +422,9 @@ static int dt_find_cal_slot(freq_t lo, freq_t hi) {
   for (int id = 0; id < SAVEAREA_MAX; id++) {
     const properties_t *p = get_properties(id);
     if (p == NULL || !(p->_cal_status & CALSTAT_APPLY)) continue;
+#ifdef DT_F1_TDR
+    if (id==DT_TDR_WIDE_SLOT && dt_is_wide_sol(p)) continue;
+#endif
     if (p->_cal_frequency0 > lo || p->_cal_frequency1 < hi) continue;
     freq_t span = p->_cal_frequency1 - p->_cal_frequency0;
     if (best < 0 || span < best_span) { best = id; best_span = span; }
@@ -568,6 +580,9 @@ int dt_band_cal_slot(int b) {
 int dt_any_cal_slot(void) {
   for (int id = 0; id < SAVEAREA_MAX; id++) {
     const properties_t *p = get_properties(id);
+    #ifdef DT_F1_TDR
+    if (id==DT_TDR_WIDE_SLOT && dt_is_wide_sol(p)) continue;
+#endif
     if (p && (p->_cal_status & CALSTAT_APPLY)) return id;
   }
   return -1;

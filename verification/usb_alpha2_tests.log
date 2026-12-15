@@ -1,0 +1,10 @@
+make: Entering directory '/tmp/usb2/NanoVNA-DipStick-F-V0.3-USB-alpha1b/NANOVNA_F'
+gcc -std=c11 -Wall -Wextra -O1 -g -fsanitize=undefined -fno-sanitize-recover=undefined -o build/usb_test/test ../tools/sim/usb_f1_test.c
+build/usb_test/test
+PASS descriptors and PMA layout
+PASS EP0 descriptors, multi-packet response, deferred address/config, CDC line coding, stall recovery
+PASS fragmented commands, CRLF, multiple commands per packet, overflow, backspace, rejection of invalid commands
+PASS reset and reconfiguration discard partial command
+PASS 201-point streaming, both channels, scan masks, bounds, calibration rejection, failed scan and reset
+ALL USB LOGIC TESTS PASSED (not physical USB)
+make: Leaving directory '/tmp/usb2/NanoVNA-DipStick-F-V0.3-USB-alpha1b/NANOVNA_F'

@@ -167,6 +167,20 @@ static int i2s_start(void) {
 /* ---------------- the board ---------------- */
 static uint32_t cur_freq;
 static int8_t gain_band = -1;
+#ifdef DT_F1_S21
+static int8_t rf_path;  /* 0 reflection, 1 transmission, -1 unknown after bus error */
+static int rf_select_path(int path) {
+  if (rf_path==path) return 1;
+  int ok = i2c_write_reg(0x18,0,1)==0;
+  if (ok) ok = i2c_write_reg(0x18,0x37,path?0x40:0x04)==0;
+  if (ok) ok = i2c_write_reg(0x18,0x39,path?0x10:0x04)==0;
+  if (i2c_write_reg(0x18,0,0)!=0) ok=0;
+  rf_path=ok?path:-1;
+  rd=i2s_wr(); dead=0; i2s_skip(SETTLE);
+  if (dead) rf_path=-1;
+  return ok && !dead;
+}
+#endif
 
 int rf_init(void) {
   int flags = 0;
@@ -216,6 +230,9 @@ void rf_measure(rf_meas_t *m, uint32_t n) {
 }
 
 int rf_measure_s11(cf_t *g, uint32_t n) {
+#ifdef DT_F1_S21
+  if (!rf_select_path(0)) { g->re=g->im=0; return 0; }
+#endif
   cf_t ref, dut;
   dead = 0;
   i2s_acc(n, &ref, &dut, 0, 0);
@@ -232,3 +249,18 @@ float rf_level_db(const cf_t *z, uint32_t n) {
   if (pk < 0.01f) pk = 0.01f;
   return 20.0f * log10f(pk / 32768.0f);
 }
+
+#ifdef DT_F1_S21
+int rf_measure_s21(cf_t *g, uint32_t n) {
+  cf_t ref,dut;
+  if (!rf_select_path(1)) return 0;
+  dead=0; i2s_acc(n,&ref,&dut,0,0);
+  float d=ref.re*ref.re+ref.im*ref.im;
+  /* Four ADC counts peak: reject a missing reference, not low DUT power. */
+  float floor=2.0f*n*32767.0f;
+  if (dead || !isfinite(d) || d<floor*floor) return 0;
+  g->re=(dut.re*ref.re+dut.im*ref.im)/d;
+  g->im=(dut.im*ref.re-dut.re*ref.im)/d;
+  return isfinite(g->re)&&isfinite(g->im);
+}
+#endif

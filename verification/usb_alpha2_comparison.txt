@@ -1,0 +1,34 @@
+Comparison against validated alpha1b (SHA256)
+Changed:
+LEEME-USB.md
+NANOVNA_F/Makefile
+NANOVNA_F/usb_cdc.c
+NANOVNA_F/usb_cdc.h
+NANOVNA_F_V2/dipstick.c
+tools/pc/test_usb.py
+tools/sim/s21_f1_test.c
+tools/sim/usb_f1_test.c
+vna_modules/dt_ui.c
+Added:
+LEEME-USB-alpha1b.md
+NANOVNA_F/pc_protocol.h
+NANOVNA_F/pc_rf.h
+tools/pc/test_rf.py
+verification/s21_usb_alpha2_tests.log
+verification/usb_alpha2_syntax.log
+verification/usb_alpha2_tests.log
+Removed/renamed:
+
+Protected files identical:
+NANOVNA_F/rf_f1.c 992a59d0eb610dc50a542dd56b953bfe5241191d9f8955173837422f963665c8
+NANOVNA_F/aic3204_f.c b320bdfcc7cd4c3c7a5ce6cb72b154712e6ddd140fdc0a34874671f4757d8ae7
+NANOVNA_F/si5351_f.c 176827ebbeee9018ee5675c2ab0dd13a5b6700d99d8bd1e3cdf4b20e4012d6ad
+NANOVNA_F/s21_math.h 4e4d47b9b9e9d0437b9c90494a9868a3304d00704705e6dbb1ff59d32e4d085b
+NANOVNA_F/s21_store.h f14be011b1e248ff7d722743c1e543ee2b2aa4d5f38eed0c02f4687292aeb9fe
+NANOVNA_F/s21_ui.h d99022475c461ae73bfdf74b91dc6b46615d9ee29f0ed73265b5ac4dc1e09c67
+NANOVNA_F_V2/hw.c 67d76f57350d514cca4b7ab8ee36a3ee637c289d14eec6d5573c250708275c9d
+NANOVNA_F_V2/startup.c 94d0939f41243a8299559ab0261a4443fea65ba612c80e64a8b357ee436d8d0a
+NANOVNA_F_V2/link_revc.ld 365015513d09ff9aad62a9d4d54ce5fc2033ac9ceed64fbc53d25d9b2b4b3f69
+vna_modules/dt_gfx.c 50cc9874624f16655c174f2288771ad072340a7aacde91f2ccc1a71010e376ee
+vna_modules/dt_screens.c 49274457aee4599f8c0fdd9176f1ca44ff265e8bc32add91c694bdc4b50b6c03
+USB physical start/stop, descriptors, EP0 and f1_usb_poll identical.

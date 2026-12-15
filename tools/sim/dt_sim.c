@@ -27,7 +27,11 @@ typedef uint32_t systime_t;
 #define TRACES_MAX 4
 #define LCD_WIDTH 480
 #define LCD_HEIGHT 320
+#ifdef DT_F1_NAV_TEST
+#define SPI_BUFFER_SIZE (480*16)
+#else
 #define SPI_BUFFER_SIZE 2048
+#endif
 #define INFINITY_F INFINITY
 #define vna_isinff(x) isinf(x)
 #define vna_sqrtf(x) sqrtf(x)
@@ -102,7 +106,11 @@ typedef struct {
 #define DT_LOG(...) do {} while (0)
 #define DT_CAL_FROM_SD 0xD2
 #define DT_CAL_STARTER 0xD3
+#ifdef DT_F1_TDR
+static properties_t current_props={._frequency0=50000,._frequency1=900000000,._sweep_points=101};
+#else
 static struct { uint8_t _reserved; float _cal_data[5][SWEEP_POINTS_MAX][2]; } current_props;
+#endif
 static int import_calls;
 static int dt_import_old_cal(void) { import_calls++; return 0; }
 
@@ -110,15 +118,26 @@ static struct { uint8_t _reserved[4]; uint8_t _brightness; uint8_t _band_mode; }
 static int band_mode_set = -1;
 static void si5351_set_band_mode(uint16_t t) { band_mode_set = t; }
 static properties_t slots[SAVEAREA_MAX]; static bool slot_used[SAVEAREA_MAX];
+#ifdef DT_F1_TDR
+#define cal_status current_props._cal_status
+#define cal_frequency0 current_props._cal_frequency0
+#define cal_frequency1 current_props._cal_frequency1
+#define cal_sweep_points current_props._cal_sweep_points
+#define cal_data current_props._cal_data
+#define frequency0 current_props._frequency0
+#define frequency1 current_props._frequency1
+#define sweep_points current_props._sweep_points
+#else
 static uint16_t cal_status; static freq_t cal_frequency0, cal_frequency1; static uint16_t cal_sweep_points;
 static float cal_data[5][SWEEP_POINTS_MAX][2];
 static freq_t frequency0 = 50000, frequency1 = 900000000; static int sweep_points = 101;
+#endif
 static float measured[2][SWEEP_POINTS_MAX][2];
 static struct { bool enabled; int type; } trace[TRACES_MAX] = {{true, 0}, {true, 0}, {false, 0}, {false, 0}};
 static int ui_mode = UI_NORMAL, measure_mode, rotation, brightness_set, touch_cal_runs, config_saves;
 static uint16_t last_button, operation_requested;
 static systime_t sim_now = 1000;
-static uint16_t spi_buffer[SPI_BUFFER_SIZE];
+static uint16_t spi_buffer[SPI_BUFFER_SIZE] __attribute__((aligned(4)));
 static uint32_t scratch[8020 / 4];
 #ifndef DT_SCALE2
 #define DT_SCALE2 2             // 3: the NanoVNA-F V2's 480 x 720 (build with dt_fonts_x15.c)
@@ -171,9 +190,11 @@ static int load_properties(int id) {
   current_props._reserved = p->_reserved;
   return 0;
 }
+static unsigned sim_cal_writes;
 static int sim_flash_bad;              // pretend flash did not keep a calibration
 static bool caldata_verify(int id) { return slot_used[id] && !sim_flash_bad; }
 static int caldata_save(int id) {
+  sim_cal_writes++;
   slots[id] = (properties_t){cal_frequency0, cal_frequency1, frequency0, frequency1, cal_status, sweep_points, cal_sweep_points, current_props._reserved};
   memcpy(slots[id]._cal_data, cal_data, sizeof cal_data);
   slot_used[id] = true;
@@ -288,6 +309,16 @@ static void sim_sweep(void) {
     measured[0][i][0] = creal(g); measured[0][i][1] = cimag(g);
   }
 }
+#ifdef DT_F1_TDR
+static bool sim_tdr_fail;
+static bool sim_tdr_cal_banner_ok=true;
+static void sim_tdr_check_banner(void);
+static unsigned sim_tdr_fail_band, sim_tdr_scans[3], sim_tdr_points[3];
+static freq_t sim_tdr_lo, sim_tdr_hi;
+static unsigned sim_tdr_n;
+static float sim_tdr_cal_tag;
+static bool sweep(bool interrupt) { (void)interrupt; sim_tdr_lo=frequency0;sim_tdr_hi=frequency1;sim_tdr_n=sweep_points;sim_tdr_cal_tag=cal_data[0][0][0]; unsigned b=frequency1>475000000?2:frequency0>=45000000;sim_tdr_scans[b]++;sim_tdr_points[b]=sweep_points;sim_tdr_check_banner();if(sim_tdr_fail||(sim_tdr_fail_band&(1u<<b)))return false;sim_sweep();return true; }
+#endif
 static void cal_collect(int type) {
   if (cal_frequency0 != frequency0 || cal_frequency1 != frequency1 || cal_sweep_points != sweep_points) {
     cal_status = 0; cal_frequency0 = frequency0; cal_frequency1 = frequency1; cal_sweep_points = sweep_points;
@@ -331,17 +362,30 @@ static int flash_writes;
 static void sim_flash_write(const void *buf) { memcpy(fake_flash, buf, DT_RESULTS_SIZE); flash_writes++; }
 #define DT_SAVED_AREA ((const dt_saved_t *)fake_flash)
 #define DT_SAVED_WRITE(buf) sim_flash_write(buf)
+#ifdef DT_F1_NAV_TEST
+#include "f1_nav_fixture.h"
+#endif
 #define main dt_unused_main
 // Real firmware sources
 #include "../../vna_modules/dt_analyzer.c"
 #include "../../vna_modules/dt_ui.c"
+#ifdef DT_F1_TDR
+static void sim_tdr_check_banner(void) { if(U.view==V_TDR_GRAPH && M.cal!=1) sim_tdr_cal_banner_ok=false; }
+#endif
 #undef main
 
 //------------------------------------------------------------------------------
 // Test driver
 //------------------------------------------------------------------------------
 static int fails, shot_n;
-static const char *view_name[] = {"MENU", "CHECK", "MULTI", "GROUPS", "BANDS", "CAL_SETUP", "CAL_STEP", "CAL_DONE", "SETTINGS", "ABOUT", "SAVED", "TUNE", "KEYPAD", "CHART", "CABLE", "HELP", "CABLE_TBL", "COAXT", "ADV"};
+static const char *view_name[] = {"MENU", "CHECK", "MULTI", "GROUPS", "BANDS", "CAL_SETUP", "CAL_STEP", "CAL_DONE", "SETTINGS", "ABOUT", "SAVED", "TUNE", "KEYPAD", "CHART", "CABLE", "HELP", "CABLE_TBL", "COAXT", "ADV"
+#ifdef DT_F1_NAV_TEST
+, "S21_SETUP", "S21_CAL", "S21_CHART", "PC_LINK"
+#endif
+#ifdef DT_F1_TDR
+, "TDR_SETUP", "TDR_GRAPH"
+#endif
+};
 
 static void loop_once(void) {           // one pass of the firmware's main loop
   sim_sweep();
@@ -668,8 +712,13 @@ static int dt_sim_fv2(void) {
 }
 #endif
 
+#ifdef DT_F1_NAV_TEST
+#include "f1_nav_cases.h"
+#endif
 int main(int argc, char **argv) {
-#if defined(DT_FV2)
+#if defined(DT_F1_NAV_TEST)
+  return dt_sim_f1_nav();
+#elif defined(DT_FV2)
   return dt_sim_fv2();
 #elif defined(DT_V2)
   return dt_sim_v2();

@@ -1,0 +1,137 @@
+make: Entering directory '/tmp/dipstick_rc04/NanoVNA-DipStick-F-V0.4-RF-Toolbox-alpha3e/NANOVNA_F'
+rm -rf build
+gcc -std=c11 -O2 -Wall -Wextra -Werror -fsanitize=undefined -fno-sanitize-recover=undefined -o build/tdr_test/test ../tools/sim/tdr_test.c -lm
+build/tdr_test/test
+PASS normalized Hann impulse, positive distance, open/short identical magnitude, different N
+PASS two spatially separated reflections
+PASS load, zero-distance reflection, invalid data, range and nominal resolution
+PASS automatic view: short, distant weak echo, load, launch, mismatch, edge ambiguity
+ALL TDR MATH TESTS PASSED
+gcc -std=c11 -O2 -Wall -Wextra -Werror -fsanitize=undefined -fno-sanitize-recover=undefined -o build/filter_test/test ../tools/sim/filter_universal_test.c -lm
+build/filter_test/test
+PASS LPF: AUTO, five cutoffs, slope and visible passband ripple
+PASS HPF: AUTO, one ascending crossing, slope
+PASS BPF: legacy API, AUTO, crossings, shape factor, narrowband slope
+PASS BRF: AUTO, weaker-passband reference, unequal sides, notch widths, separate ripple
+PASS invalid samples, flat/multi-band ambiguity, coarse/nonuniform integer grid, clipped floor, incomplete sweep
+ALL UNIVERSAL FILTER MATH TESTS PASSED
+gcc -O1 -g -std=gnu11 -fno-strict-aliasing -fsanitize=undefined -fno-sanitize-recover=undefined -Wno-int-to-pointer-cast -DDT_V2 -DDT_FV2 -DDT_SCALE2=3 -DDT_FV2_REVC -DDT_F1 -DDT_F1_PC_O2 -DDT_F1_TDR -DDT_F1_FILTER -DDT_F1_S21 -I../vna_modules -I../NANOVNA_F_V2 -o build/filter_test/ui_test ../tools/sim/filter_ui_test.c ../vna_modules/dt_screens.c ../vna_modules/dt_gfx.c ../NANOVNA_F_V2/dt_fonts_x15.c -lm
+cd build/filter_test && ./ui_test
+PASS universal UI model: AUTO and 4 types, 5 themes, 3 list pages, key geometry, RAW/N/A, GHz formatting and original list renderer
+gcc -O1 -g -fno-strict-aliasing -fsanitize=undefined -fno-sanitize-recover=undefined -Wno-int-to-pointer-cast -DDT_V2 -DDT_FV2 -DDT_SCALE2=3 -DDT_FV2_REVC -DDT_F1 -DDT_F1_FILTER -DDT_F1_PC_O2 -DDT_F1_TDR -DDT_F1_S21 -I../vna_modules -I../NANOVNA_F_V2 -o build/s21_test/s21_f1_test ../tools/sim/s21_f1_test.c ../vna_modules/dt_screens.c ../vna_modules/dt_gfx.c ../NANOVNA_F_V2/dt_fonts_x15.c -lm
+cd build/s21_test && ./s21_f1_test
+PASS complex correction, singular tracking, integer grid and harmonic boundary
+PASS S21 idle view predicate, 30 cycles, S11 views unaffected
+PASS old S11 preserved byte-for-byte in header and first three tables; no write before valid THRU
+PASS calibrated live sweep, marker, interrupted sweep and receiver failure
+PASS independent slots, S11 re-save, S21-only, corrupt trailer, raw mode, flash bounds
+PASS 201-point worst-case phase rendering
+PASS shared drawing / flash scratch, short-grid calibration, S11 measurement buffer untouched
+PASS PC Link model renders within original graphics arena in all five themes
+PASS remote RF adapter, known S11/S21 correction, raw mode, out-of-range rejection and no Flash writes
+PASS integrated universal filter: setup cycle, all modes and pages, 5 themes, RAW, invalid data, return to S21, no Flash writes or live buffer changes
+ALL S21 TESTS PASSED
+gcc -std=c11 -Wall -Wextra -O1 -g -fsanitize=undefined -fno-sanitize-recover=undefined -o build/usb_test/test ../tools/sim/usb_f1_test.c
+build/usb_test/test
+PASS descriptors and PMA layout
+PASS EP0 descriptors, multi-packet response, deferred address/config, CDC line coding, stall recovery
+PASS fragmented commands, CRLF, multiple commands per packet, overflow, backspace, rejection of invalid commands
+PASS reset and reconfiguration discard partial command
+PASS 201-point streaming, both channels, scan masks, bounds, calibration rejection, failed scan and reset
+ALL USB LOGIC TESTS PASSED (not physical USB)
+gcc -Os -g -std=gnu11 -fno-strict-aliasing -fsanitize=undefined -fno-sanitize-recover=undefined -Wno-int-to-pointer-cast -DDT_V2 -DDT_FV2 -DDT_SCALE2=3 -DDT_FV2_REVC -DDT_F1 -DDT_F1_S21 -DDT_F1_USB -DDT_F1_FILTER -DDT_F1_TDR -DDT_F1_NAV_TEST -I../vna_modules -I../NANOVNA_F_V2 -o build/nav_test/test ../tools/sim/dt_sim.c ../vna_modules/dt_screens.c ../vna_modules/dt_gfx.c ../NANOVNA_F_V2/dt_fonts_x15.c -lm
+cd build/nav_test && ./test
+  ok   view MENU sel -1 (got MENU sel 6)
+  ok   view ADV sel -1 (got ADV sel 0)
+  ok   Advanced contains Filter Check
+  ok   Advanced RF Toolbox label
+  ok   view S21_SETUP sel 8 (got S21_SETUP sel 8)
+  ok   S21 setup displays both entries
+  ok   touch selects next filter type
+  ok   touch selects next filter type
+  ok   touch selects next filter type
+  ok   touch selects next filter type
+  ok   touch selects next filter type
+  ok   view S21_CHART sel -1 (got S21_CHART sel 0)
+  ok   Filter graph opened by actual touch
+  ok   complete S21 acquisition
+  ok   graph identifies BPF
+  ok   results by soft key
+  ok   widths by physical central key
+  ok   detail by physical central key
+  ok   graph again by touch
+  ok   view S21_SETUP sel -1 (got S21_SETUP sel 0)
+  ok   view ADV sel -1 (got ADV sel 3)
+  ok   view S21_SETUP sel 0 (got S21_SETUP sel 0)
+  ok   original S21 chart
+  ok   original phase
+  ok   view PC_LINK sel 0 (got PC_LINK sel 0)
+  ok   view ADV sel 0 (got ADV sel 0)
+  ok   view ADV sel 5 (got ADV sel 5)
+  ok   view S21_SETUP sel 8 (got S21_SETUP sel 8)
+  ok   view S21_SETUP sel 7 (got S21_SETUP sel 7)
+  ok   filter chart by jog + push
+  ok   view S21_SETUP sel -1 (got S21_SETUP sel 0)
+  ok   no RF calibration writes during navigation
+  ok   view TDR_SETUP sel 0 (got TDR_SETUP sel 0)
+  ok   TDR setup uses cable screen
+  ok   TDR reports missing SOL
+  ok   view TDR_SETUP sel 0 (got TDR_SETUP sel 0)
+  ok   both saved SOL shown
+  ok   shared coax list
+  ok   coax selected
+  ok   shared VF keypad
+  ok   custom VF selected
+  ok   return to named RG58
+  ok   view TDR_GRAPH sel 0 (got TDR_GRAPH sel 0)
+  ok   both exact saved grids captured
+  ok   TDR restores whole active properties
+  ok   short cable prefers detail
+  ok   TDR snapshot not published as ordinary S11
+  ok   10m detail peak
+  ok   touch marker
+  ok   physical marker
+  ok   TDR graph fits graphics arena
+  ok   TDR graph fits graphics arena
+  ok   TDR graph fits graphics arena
+  ok   TDR graph fits graphics arena
+  ok   TDR graph fits graphics arena
+  ok   overview retained without acquisition
+  ok   physical VIEW
+  ok   long cable prefers overview
+  ok   100m peak
+  ok   failed VHF preserves HF
+  ok   failed second sweep restores props
+  ok   failed HF leaves detail with warning
+  ok   view TDR_SETUP sel 0 (got TDR_SETUP sel 0)
+  ok   both failed invalidates snapshots
+  ok   101-point exact SOL
+  ok   undersized SOL rejected
+  ok   starter SOL rejected, HF remains
+  ok   missing HF leaves detail only
+  ok   both bands with VHF active
+  ok   both stored records unchanged and no cal writes
+  ok   measurement and view changes do not save config
+  ok   wide SOL excluded from ordinary band lookup
+  ok   ULTRA saved SOL shown
+  ok   all three exact grids captured
+  ok   ULTRA does not displace initial validated view
+  ok   ULTRA view without acquisition
+  ok   5m ULTRA peak
+  ok   ULTRA experimental label
+  ok   failed ULTRA preserves validated views
+  ok   CAL banner remains OK during calibrated sweeps
+  ok   ULTRA restores active props and all SOL records
+  ok   explicit wide calibration choice warns about slot 4
+  ok   conflicting SOL requires explicit confirmation
+  ok   wide SOL wizard uses exact 45-1300 grid
+  ok   wide wizard writes only explicit slot 4
+  ok   ordinary band option warns about existing ULTRA
+  ok   reverse conflict requires confirmation
+  ok   cancel preserves wide SOL
+  ok   view ADV sel 6 (got ADV sel 6)
+  ok   TDR does not write results Flash
+  ok   view PC_LINK sel 0 (got PC_LINK sel 0)
+  ok   About build identity
+ALL F1 NAVIGATION TESTS PASSED: 0 failure(s)
+make: Leaving directory '/tmp/dipstick_rc04/NanoVNA-DipStick-F-V0.4-RF-Toolbox-alpha3e/NANOVNA_F'

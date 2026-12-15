@@ -708,6 +708,37 @@ static void build_cal_step(const dt_model_t *m) {
   soft_keys(m);
 }
 
+#ifdef DT_F1_S21
+static void build_s21_cal(const dt_model_t *m) {
+  char b[48], *p;
+  status_bar(m);
+  dt_text(80,42,&dt_font_big,T->accent_text,DT_CENTER,"PORT 1");
+  dt_text(240,42,&dt_font_big,T->accent_text,DT_CENTER,"PORT 2");
+  dt_frame(61,73,38,24,2,T->border); dt_frame(221,73,38,24,2,T->border);
+  if (m->cal_step==0) {
+    dt_vline(80,97,25,3,T->accent); dt_vline(240,97,25,3,T->accent);
+    dt_frame(48,122,64,28,2,T->accent); dt_frame(208,122,64,28,2,T->accent);
+    dt_text(80,130,&dt_font_small,T->text,DT_CENTER,"50 " OHM); dt_text(240,130,&dt_font_small,T->text,DT_CENTER,"50 " OHM);
+  } else {
+    dt_vline(80,97,44,3,T->accent); dt_vline(240,97,44,3,T->accent); dt_hline(80,139,160,3,T->accent);
+    dt_text(160,116,&dt_font_small,T->accent_text,DT_CENTER,"THRU");
+  }
+  cal_header(m,166,m->cal_step==0?"STEP 1 OF 2":m->cal_step==1?"STEP 2 OF 2":"DONE");
+  dt_text(18,200,&dt_font_title,m->cal_step==2?T->good:T->strong,DT_LEFT,m->cal_step==0?"Isolation":m->cal_step==1?"Connect THRU":"Calibrated");
+  wrap(18,238,DT_W-36,&dt_font_body,m->cal_warn?T->warn:T->para,m->note?m->note:"",18);
+  for (int i=0;i<2;i++) {
+    int y=306+i*38; bool cur=i==m->cal_step, done=i<m->cal_step;
+    if(cur) highlight(y,38,m->cal_warn?T->warn:T->accent); else dt_hline(0,y+37,DT_W,1,T->rule);
+    dt_text(18,y+7,&dt_font_big,cur?T->accent_text:T->text,DT_LEFT,i?"2. THRU":"1. ISOLATION");
+    if(done) check_mark(DT_W-32,y+13,14,3,T->good);
+    else if(cur) dt_text(DT_W-14,y+12,&dt_font_small,T->accent_text,DT_RIGHT,m->cal_busy?"measuring...":"now");
+  }
+  p=dt_fmt_freq(b,m->cal_lo); p=cat(p," - "); dt_fmt_freq(p,m->cal_hi);
+  row(390,30,"RANGE",dt_strdup(b),T->text);
+  p=dt_fmt_uint(b,m->cal_points); cat(p," pts"); row(420,30,"POINTS",dt_strdup(b),T->text);
+  soft_keys(m);
+}
+#endif
 static void build_cal_done(const dt_model_t *m) {
   char b[48], *p;
   status_bar(m);
@@ -879,6 +910,14 @@ static void chart_frame(const dt_model_t *m) {
   }
   dt_frame(x0, y0, w, h, 1, T->border);
   char b[16];
+#ifdef DT_F1_FILTER
+  if(m->chart==DT_CHART_FILTER){
+    dt_fmt_uint(b,m->f0); dt_text(x0,y0+h+4,&dt_font_small,T->muted,DT_LEFT,dt_strdup(b));
+    dt_text(DT_W/2,y0+h+4,&dt_font_small,T->muted,DT_CENTER,"Hz");
+    dt_fmt_uint(b,m->f1); dt_text(x0+w,y0+h+4,&dt_font_small,T->muted,DT_RIGHT,dt_strdup(b));
+    return;
+  }
+#endif
   dt_fmt_fixed(b, m->f0 / 1e6f, 3); dt_text(x0, y0 + h + 4, &dt_font_small, T->muted, DT_LEFT, dt_strdup(b));
   dt_text(DT_W / 2, y0 + h + 4, &dt_font_small, T->muted, DT_CENTER, "MHz");
   dt_fmt_fixed(b, m->f1 / 1e6f, 3); dt_text(x0 + w, y0 + h + 4, &dt_font_small, T->muted, DT_RIGHT, dt_strdup(b));
@@ -976,7 +1015,112 @@ int dt_chart_hit(const dt_model_t *m, int x, int y) {
   return best;
 }
 
+#ifdef DT_F1_S21
+static void build_s21_chart(const dt_model_t *m) {
+  char b[32]; bool phase=m->chart==DT_CHART_S21_PHASE;
+  int y=DT_STATUS_H;
+  highlight(y,90,T->accent);
+  dt_text(18,y+6,&dt_font_small,T->muted,DT_LEFT,"MARKER");
+  dt_text(DT_W-14,y+6,&dt_font_small,T->muted,DT_RIGHT,phase?"PHASE (deg)":"S21 (dB)");
+  if (m->chart_n>=2) {
+#ifdef DT_F1_FILTER
+    if(m->chart==DT_CHART_FILTER){ cat(dt_fmt_uint(b,m->mk_f)," Hz"); dt_text(18,y+27,&dt_font_body,T->strong,DT_LEFT,dt_strdup(b)); }
+    else
+#endif
+    { dt_fmt_freq(b,m->mk_f); dt_text(18,y+22,&dt_font_title,T->strong,DT_LEFT,dt_strdup(b)); }
+    dt_fmt_fixed(b,phase?m->cb[m->mk]:m->ca[m->mk],1);
+    dt_text(DT_W-14,y+22,&dt_font_title,T->accent_text,DT_RIGHT,dt_strdup(b));
+    char *p=cat(b,phase?"S21  ":"Phase  "); p=dt_fmt_fixed(p,phase?m->ca[m->mk]:m->cb[m->mk],1); cat(p,phase?" dB":" deg");
+    dt_text(18,y+62,&dt_font_body,T->text,DT_LEFT,dt_strdup(b));
+  } else dt_text(18,y+30,&dt_font_body,T->para,DT_LEFT,"Waiting for sweep...");
+  chart_frame(m);
+  float top=phase?180:20, bottom=phase?-180:-100;
+  if (!phase && m->chart_n>=2) {
+    float hi=-160,lo=160;
+    for (int i=0;i<m->chart_n;i++) { if(m->ca[i]>hi) hi=m->ca[i]; if(m->ca[i]<lo) lo=m->ca[i]; }
+    top=fmaxf(0,ceilf(hi/10)*10); bottom=fminf(-20,floorf(lo/10)*10);
+  }
+  #define TY(v) (DT_CHART_PY+(int)((top-fminf(top,fmaxf(bottom,(v))))*DT_CHART_PH/(top-bottom)))
+  for (int j=0;j<=4;j++) {
+    float v=top-(top-bottom)*j/4; int yy=TY(v);
+    if(j>0 && j<4) dt_hline(DT_CHART_PX,yy,DT_CHART_PW,1,T->rule);
+    dt_fmt_fixed(b,v,0); dt_text(DT_CHART_PX+4,yy+(j==4?-15:2),&dt_font_small,T->muted,DT_LEFT,dt_strdup(b));
+  }
+#ifdef DT_F1_FILTER
+  if(m->chart==DT_CHART_FILTER && m->flags && m->swr>=bottom && m->swr<=top){
+    int yy=TY(m->swr);
+    dt_hdash(DT_CHART_PX,yy,DT_CHART_PW,1,4,3,T->accent);
+    dt_text(DT_CHART_PX+40,yy+2,&dt_font_small,T->accent_text,DT_LEFT,"-3 dB rel.");
+  }
+#endif
+  int wraps=0;
+  if (phase) for (int i=1;i<m->chart_n;i++) if (fabsf(m->cb[i]-m->cb[i-1])>180) wraps++;
+  if (m->chart_n>=2 && wraps<=40) {
+    int start=0;
+    for (int i=0;i<m->chart_n;i++) {
+      float v=phase?m->cb[i]:m->ca[i];
+      dt_pts[2*i]=chart_x(m,i); dt_pts[2*i+1]=TY(v);
+      /* Do not draw fictitious connecting lines across the phase wrap. */
+      if(phase && i>0 && fabsf(v-m->cb[i-1])>180) {
+        if(i-start>=2) dt_polyline(dt_pts+2*start,i-start,2,T->trace_color);
+        start=i;
+      }
+    }
+    if(m->chart_n-start>=2) dt_polyline(dt_pts+2*start,m->chart_n-start,2,T->trace_color);
+    chart_marker(m);
+  }
+  #undef TY
+  if(wraps>40) dt_text(DT_W/2,DT_KEYS_Y-16,&dt_font_small,T->warn,DT_CENTER,"Too many phase wraps: narrow span");
+  else if(m->note) dt_text(DT_W/2,DT_KEYS_Y-16,&dt_font_small,T->muted,DT_CENTER,m->note);
+  soft_keys(m);
+}
+#endif
+#ifdef DT_F1_TDR
+static void build_tdr_chart(const dt_model_t *m) {
+  char b[32]; int y=DT_STATUS_H;
+  highlight(y,90,T->accent);
+  dt_text(18,y+6,&dt_font_small,T->muted,DT_LEFT,"DISTANCE");
+  dt_text(DT_W-14,y+6,&dt_font_small,T->muted,DT_RIGHT,"IMPULSE dB");
+  if(m->chart_n>=2){
+    cat(dt_fmt_fixed(b,m->r,2)," m");dt_text(18,y+22,&dt_font_title,T->strong,DT_LEFT,dt_strdup(b));
+    dt_fmt_fixed(b,m->ca[m->mk],1);dt_text(DT_W-14,y+22,&dt_font_title,T->accent_text,DT_RIGHT,dt_strdup(b));
+    char *p=cat(b,"VF ");p=dt_fmt_fixed(p,m->cab_vf,2);p=cat(p,"   Res~ ");cat(dt_fmt_fixed(p,m->x,2)," m");
+    dt_text(18,y+62,&dt_font_body,T->text,DT_LEFT,dt_strdup(b));
+  }else dt_text(18,y+30,&dt_font_body,T->para,DT_LEFT,"No TDR result");
+  dt_frame(DT_CHART_PX,DT_CHART_PY,DT_CHART_PW,DT_CHART_PH,1,T->border);
+  float top=0;
+  for(int i=0;i<m->chart_n;i++)if(m->ca[i]>top)top=ceilf(m->ca[i]/10)*10;
+  const float bottom=-80;
+  for(int j=0;j<=4;j++){
+    int yy=DT_CHART_PY+j*(DT_CHART_PH-1)/4;
+    if(j>0&&j<4)dt_hline(DT_CHART_PX,yy,DT_CHART_PW,1,T->rule);
+    dt_fmt_fixed(b,top-(top-bottom)*j/4,0);dt_text(DT_CHART_PX+4,yy+(j==4?-15:2),&dt_font_small,T->muted,DT_LEFT,dt_strdup(b));
+  }
+  int yy=DT_CHART_PY+DT_CHART_PH+4;
+  dt_text(DT_CHART_PX,yy,&dt_font_small,T->muted,DT_LEFT,"0 m");
+  cat(dt_fmt_fixed(b,m->cab_len,2)," m");dt_text(DT_CHART_PX+DT_CHART_PW,yy,&dt_font_small,T->muted,DT_RIGHT,dt_strdup(b));
+  if(m->chart_n>=2){
+    for(int i=0;i<m->chart_n;i++){
+      dt_pts[2*i]=chart_x(m,i);
+      dt_pts[2*i+1]=DT_CHART_PY+(int)((top-fmaxf(bottom,m->ca[i]))*(DT_CHART_PH-1)/(top-bottom));
+    }
+    dt_polyline(dt_pts,m->chart_n,2,T->trace_color);chart_marker(m);
+  }
+  if(m->note)dt_text(DT_W/2,DT_KEYS_Y-16,&dt_font_small,T->muted,DT_CENTER,m->note);
+  soft_keys(m);
+}
+#endif
 static void build_chart(const dt_model_t *m) {
+#ifdef DT_F1_TDR
+  if(m->chart==DT_CHART_TDR){build_tdr_chart(m);return;}
+#endif
+#ifdef DT_F1_S21
+  if (m->chart==DT_CHART_S21_DB || m->chart==DT_CHART_S21_PHASE
+#ifdef DT_F1_FILTER
+      || m->chart==DT_CHART_FILTER
+#endif
+      ) { build_s21_chart(m); return; }
+#endif
   char b1[24], b2[24];
   // Marker readout
   int y = DT_STATUS_H, h = 90;
@@ -1126,6 +1270,20 @@ static void build_vf(const dt_model_t *m) {
 
 static void build_cable(const dt_model_t *m) {
   if (m->vf_edit) { build_vf(m); return; }
+#ifdef DT_F1_TDR
+  if(m->chart==DT_CHART_TDR) {
+    int y=DT_STATUS_H;
+    highlight(y,DT_CABLE_LEN_H,T->accent);
+    dt_text(18,y+8,&dt_font_small,T->muted,DT_LEFT,"AUTO RANGE");
+    dt_text(18,y+34,&dt_font_big,T->accent_text,DT_LEFT,"TDR / PORT 1");
+    if(m->coax_open) {build_coax_sheet(m);soft_keys(m);return;}
+    y+=DT_CABLE_LEN_H;
+    char b[32];char *p=cat(b,m->cab_coax);p=cat(p,"  VF ");dt_fmt_fixed(p,m->cab_vf,2);
+    row(y,DT_CHECK_ROW_H,"COAX",dt_strdup(b),T->accent_text);y+=DT_CHECK_ROW_H+12;
+    wrap(18,y,DT_W-36,&dt_font_body,T->para,m->note,18);
+    soft_keys(m);return;
+  }
+#endif
   char b1[32], b2[24];
   int y = DT_STATUS_H, h = DT_CABLE_LEN_H;
   bool ok = (m->cab_flags & 0x01) && !(m->cab_flags & 0x04) && !m->cab_busy;   // valid, not loaded
@@ -1323,6 +1481,9 @@ void dt_screen_build(const dt_model_t *m) {
     case DT_SCR_CHECK:    status_bar(m); build_check(m); soft_keys(m); break;
     case DT_SCR_CAL_STEP: build_cal_step(m); break;
     case DT_SCR_CAL_DONE: build_cal_done(m); break;
+#ifdef DT_F1_S21
+    case DT_SCR_S21_CAL: build_s21_cal(m); break;
+#endif
     case DT_SCR_ABOUT:    build_about(m); break;
     case DT_SCR_TUNE:     status_bar(m); build_tune(m); soft_keys(m); break;
     case DT_SCR_KEYPAD:   status_bar(m); build_keypad(m); soft_keys(m); break;

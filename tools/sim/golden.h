@@ -13,7 +13,7 @@
 #include <string.h>
 
 #define GOLDEN_MAX 128
-static struct { char name[48]; uint64_t hash; } golden_got[GOLDEN_MAX];
+static struct { char name[64]; uint64_t hash; } golden_got[GOLDEN_MAX];
 static int golden_n;
 
 static uint64_t golden_hash(const void *p, size_t n) {

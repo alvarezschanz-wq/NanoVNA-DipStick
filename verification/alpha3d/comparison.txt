@@ -1,0 +1,28 @@
+Original files: 1445
+Unchanged: 1435
+Modified: 10
+Missing: 0
+Modified paths:
+NANOVNA_F/Makefile
+NANOVNA_F/tdr_math.h
+NANOVNA_F/tdr_ui.h
+NANOVNA_F_V2/dipstick.c
+tools/pc/check_f1_image.py
+tools/sim/dt_sim.c
+tools/sim/f1_nav_cases.h
+tools/sim/tdr_test.c
+vna_modules/dt_screens.c
+vna_modules/dt_ui.c
+Protected files verified SHA256 unchanged:
+NANOVNA_F/rf_f1.c
+NANOVNA_F/si5351_f.c
+NANOVNA_F/aic3204_f.c
+NANOVNA_F/usb_cdc.c
+NANOVNA_F/pc_rf.h
+NANOVNA_F/pc_protocol.h
+NANOVNA_F/s21_store.h
+NANOVNA_F/s21_math.h
+NANOVNA_F/filter_math.h
+NANOVNA_F/filter_ui.h
+NANOVNA_F/link_dipstick_f1.ld
+vna_modules/dt_gfx.c

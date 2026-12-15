@@ -1,11 +1,23 @@
+# Build products and local editor/cache files. Source scripts and screenshots
+# are intentionally NOT ignored (including python/ and tools/pc/*.py).
 *~
 .DS_Store
-.dep
-build*
-test
-python
-*.py
-*.ipynb
+.dep/
+build*/
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
 TAGS
 .emacs-dirvars
-*png
+*.elf
+*.o
+*.map
+*.hex
+*.bin
+/tools/sim/out*/
+/tools/sim/dt_sim
+/tools/sim/dt_sim_v2
+/tools/sim/dt_sim_fv2
+/tools/sim/dtl_sim
+/tools/sim/storage_test
+/tools/sim/storage_test_h4

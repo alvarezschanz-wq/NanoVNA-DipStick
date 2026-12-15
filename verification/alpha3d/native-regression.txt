@@ -1,0 +1,41 @@
+make: Entering directory '/tmp/tdr3d/NanoVNA-DipStick-F-V0.4-RF-Toolbox-alpha3c/NANOVNA_F'
+gcc -std=c11 -O2 -Wall -Wextra -Werror -fsanitize=undefined -fno-sanitize-recover=undefined -o build/tdr_test/test ../tools/sim/tdr_test.c -lm
+build/tdr_test/test
+PASS normalized Hann impulse, positive distance, open/short identical magnitude, different N
+PASS two spatially separated reflections
+PASS load, zero-distance reflection, invalid data, range and nominal resolution
+PASS automatic view: short, distant weak echo, load, launch, mismatch, edge ambiguity
+ALL TDR MATH TESTS PASSED
+gcc -std=c11 -O2 -Wall -Wextra -Werror -fsanitize=undefined -fno-sanitize-recover=undefined -o build/filter_test/test ../tools/sim/filter_universal_test.c -lm
+build/filter_test/test
+PASS LPF: AUTO, five cutoffs, slope and visible passband ripple
+PASS HPF: AUTO, one ascending crossing, slope
+PASS BPF: legacy API, AUTO, crossings, shape factor, narrowband slope
+PASS BRF: AUTO, weaker-passband reference, unequal sides, notch widths, separate ripple
+PASS invalid samples, flat/multi-band ambiguity, coarse/nonuniform integer grid, clipped floor, incomplete sweep
+ALL UNIVERSAL FILTER MATH TESTS PASSED
+gcc -O1 -g -std=gnu11 -fno-strict-aliasing -fsanitize=undefined -fno-sanitize-recover=undefined -Wno-int-to-pointer-cast -DDT_V2 -DDT_FV2 -DDT_SCALE2=3 -DDT_FV2_REVC -DDT_F1 -DDT_F1_PC_O2 -DDT_F1_TDR -DDT_F1_FILTER -DDT_F1_S21 -I../vna_modules -I../NANOVNA_F_V2 -o build/filter_test/ui_test ../tools/sim/filter_ui_test.c ../vna_modules/dt_screens.c ../vna_modules/dt_gfx.c ../NANOVNA_F_V2/dt_fonts_x15.c -lm
+cd build/filter_test && ./ui_test
+PASS universal UI model: AUTO and 4 types, 5 themes, 3 list pages, key geometry, RAW/N/A, GHz formatting and original list renderer
+gcc -O1 -g -fno-strict-aliasing -fsanitize=undefined -fno-sanitize-recover=undefined -Wno-int-to-pointer-cast -DDT_V2 -DDT_FV2 -DDT_SCALE2=3 -DDT_FV2_REVC -DDT_F1 -DDT_F1_FILTER -DDT_F1_PC_O2 -DDT_F1_TDR -DDT_F1_S21 -I../vna_modules -I../NANOVNA_F_V2 -o build/s21_test/s21_f1_test ../tools/sim/s21_f1_test.c ../vna_modules/dt_screens.c ../vna_modules/dt_gfx.c ../NANOVNA_F_V2/dt_fonts_x15.c -lm
+cd build/s21_test && ./s21_f1_test
+PASS complex correction, singular tracking, integer grid and harmonic boundary
+PASS S21 idle view predicate, 30 cycles, S11 views unaffected
+PASS old S11 preserved byte-for-byte in header and first three tables; no write before valid THRU
+PASS calibrated live sweep, marker, interrupted sweep and receiver failure
+PASS independent slots, S11 re-save, S21-only, corrupt trailer, raw mode, flash bounds
+PASS 201-point worst-case phase rendering
+PASS shared drawing / flash scratch, short-grid calibration, S11 measurement buffer untouched
+PASS PC Link model renders within original graphics arena in all five themes
+PASS remote RF adapter, known S11/S21 correction, raw mode, out-of-range rejection and no Flash writes
+PASS integrated universal filter: setup cycle, all modes and pages, 5 themes, RAW, invalid data, return to S21, no Flash writes or live buffer changes
+ALL S21 TESTS PASSED
+gcc -std=c11 -Wall -Wextra -O1 -g -fsanitize=undefined -fno-sanitize-recover=undefined -o build/usb_test/test ../tools/sim/usb_f1_test.c
+build/usb_test/test
+PASS descriptors and PMA layout
+PASS EP0 descriptors, multi-packet response, deferred address/config, CDC line coding, stall recovery
+PASS fragmented commands, CRLF, multiple commands per packet, overflow, backspace, rejection of invalid commands
+PASS reset and reconfiguration discard partial command
+PASS 201-point streaming, both channels, scan masks, bounds, calibration rejection, failed scan and reset
+ALL USB LOGIC TESTS PASSED (not physical USB)
+make: Leaving directory '/tmp/tdr3d/NanoVNA-DipStick-F-V0.4-RF-Toolbox-alpha3c/NANOVNA_F'
