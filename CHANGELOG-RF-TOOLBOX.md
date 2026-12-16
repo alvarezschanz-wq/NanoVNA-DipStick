@@ -1,5 +1,10 @@
 # RF Toolbox changelog
 
+## v0.4.0-RC2 — 2026-12-16
+
+- Remove the redundant Filter Check entry from Advanced. Filter Check and Filter type remain in Transmission S21 setup.
+- Update both user manuals and the Advanced menu illustration. RF algorithms, calibration storage, bootloader limits and compiler optimization are unchanged.
+
 ## v0.4.0-RC1 — 2026-12-15
 
 First public RF Toolbox release candidate for the original NanoVNA-F v1, based on upstream `f-0.1`.

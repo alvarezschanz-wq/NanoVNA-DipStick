@@ -1,10 +1,10 @@
 # DipStick-F RF Toolbox — Manual de usuario
 
-**Firmware v0.4.0-RC1 · NanoVNA-F original (primera generación, STM32F103VE)**
+**Firmware v0.4.0-RC2 · NanoVNA-F original (primera generación, STM32F103VE)**
 
 [English](USER-MANUAL.md) · [Proyecto](README.es.md) · [Compilación e instalación](BUILD.md) · [Validación y límites](VALIDATION.md)
 
-Este manual desarrolla la operación de las herramientas incorporadas, desde la conexión y calibración hasta la medición e interpretación de los resultados. Está dirigido a quienes utilizan el instrumento por primera vez, radioaficionados y técnicos de RF. Todas las pantallas incluidas son **ejemplos simulados generados por el simulador nativo del firmware RC1**, con datos de RF sintéticos. No son fotografías, especificaciones de exactitud ni resultados de ensayos físicos. Las fotografías del equipo real se encuentran en el README del proyecto.
+Este manual desarrolla la operación de las herramientas incorporadas, desde la conexión y calibración hasta la medición e interpretación de los resultados. Está dirigido a quienes utilizan el instrumento por primera vez, radioaficionados y técnicos de RF. Todas las pantallas incluidas son **ejemplos simulados generados por el simulador nativo del firmware**, con datos de RF sintéticos. No son fotografías, especificaciones de exactitud ni resultados de ensayos físicos. Las fotografías del equipo real se encuentran en el README del proyecto.
 
 ## Índice
 
@@ -47,7 +47,7 @@ Utilizar estándares de calibración de 50 Ω y adaptadores adecuados. Desconect
 
 ## 2. Controles y navegación
 
-La interfaz combina menús y herramientas de medición a pantalla completa. Desde el menú principal, abrir **Advanced** para acceder a las cuatro funciones agregadas. Cada pantalla dispone de sus propias teclas virtuales en el borde inferior. Leer siempre la etiqueta, porque su ubicación y acción pueden variar según el contexto.
+La interfaz combina menús y herramientas de medición a pantalla completa. Desde el menú principal, abrir **Advanced** para acceder a Transmission S21, PC Link y TDR Graph; Filter Check se encuentra dentro de Transmission S21. Cada pantalla dispone de sus propias teclas virtuales en el borde inferior. Leer siempre la etiqueta, porque su ubicación y acción pueden variar según el contexto.
 
 | Menú principal | Menú Advanced |
 |:---:|:---:|
@@ -223,7 +223,7 @@ data 1
 
 ### 6.1 Finalidad y configuración
 
-Filter Check analiza la magnitud de transmisión directa medida y obtiene características del filtro sin cálculos manuales con marcadores. Utiliza la configuración y calibración S21, no la SOL S11. Seleccionar **Advanced → Filter Check** (abre S21 SETUP con `Filter type` resaltado) o ingresar desde Transmission S21.
+Filter Check analiza la magnitud de transmisión directa medida y obtiene características del filtro sin cálculos manuales con marcadores. Utiliza la configuración y calibración S21, no la SOL S11. Abrir **Advanced → Transmission S21** para acceder a S21 SETUP. Seleccionar `Filter type` y luego abrir `Filter Check` desde esa pantalla.
 
 <img src="doc/rf-toolbox/manual/filter-setup.png" width="240" alt="Configuración Filter Check simulada en AUTO">
 

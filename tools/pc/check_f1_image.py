@@ -8,7 +8,7 @@ BASE = 0x08010000
 MAX_SIZE = 0x28000
 MARKERS = (b'RF Toolbox V0.4-RFa2d', b'Filter Check', b'Filter type', b'V0.4-RFa2d')
 
-TDR_MARKERS = (b"RF Toolbox V0.4-RFa3e", b"Filter Check", b"Filter type", b"V0.4-RFa3e", b"TDR Graph", b"TDR OVERVIEW", b"TDR DETAIL", b"TDR ULTRA")
+TDR_MARKERS = (b"RF Toolbox V0.4.0-RC2", b"Filter Check", b"Filter type", b"V0.4.0-RC2", b"TDR Graph", b"TDR OVERVIEW", b"TDR DETAIL", b"TDR ULTRA")
 
 def validate(data, toolbox=False, tdr=False):
     n = len(data)

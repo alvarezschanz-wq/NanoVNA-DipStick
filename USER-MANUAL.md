@@ -1,10 +1,10 @@
 # DipStick-F RF Toolbox — User manual
 
-**Firmware v0.4.0-RC1 · Original NanoVNA-F (first generation, STM32F103VE)**
+**Firmware v0.4.0-RC2 · Original NanoVNA-F (first generation, STM32F103VE)**
 
 [Español](USER-MANUAL.es.md) · [Project](README.md) · [Build and installation](BUILD.md) · [Validation and limits](VALIDATION.md)
 
-This manual explains the added tools, from connection and calibration to measurement and interpretation. It is intended for first-time users as well as radio amateurs and RF technicians. All instrument screenshots in this manual are **simulated examples rendered by the RC1 native firmware simulator**, with synthetic RF data. They are not photographs, accuracy specifications or measured hardware results. Actual hardware photographs are in the project README.
+This manual explains the added tools, from connection and calibration to measurement and interpretation. It is intended for first-time users as well as radio amateurs and RF technicians. All instrument screenshots in this manual are **simulated examples rendered by the native firmware simulator**, with synthetic RF data. They are not photographs, accuracy specifications or measured hardware results. Actual hardware photographs are in the project README.
 
 ## Contents
 
@@ -47,7 +47,7 @@ Use suitable 50 Ω calibration standards and adapters. Disconnect transmitters, 
 
 ## 2. Controls and navigation
 
-The interface is organized as menus and full-screen measurement tools. From the main menu, open **Advanced** for the four added functions. Each tool has its own on-screen keys at the bottom. Read the labels rather than assuming their physical order is the same everywhere.
+The interface is organized as menus and full-screen measurement tools. From the main menu, open **Advanced** for Transmission S21, PC Link and TDR Graph; Filter Check is inside Transmission S21. Each tool has its own on-screen keys at the bottom. Read the labels rather than assuming their physical order is the same everywhere.
 
 | Main menu | Advanced menu |
 |:---:|:---:|
@@ -223,7 +223,7 @@ data 1
 
 ### 6.1 Purpose and setup
 
-Filter Check analyzes the measured forward transmission magnitude to obtain filter characteristics without manual marker arithmetic. It uses the S21 setup and its calibration, not the S11 SOL. Select **Advanced → Filter Check** (opens S21 SETUP with `Filter type` highlighted), or access it from Transmission S21.
+Filter Check analyzes the measured forward transmission magnitude to obtain filter characteristics without manual marker arithmetic. It uses the S21 setup and its calibration, not the S11 SOL. Open **Advanced → Transmission S21** to reach S21 SETUP. Select `Filter type`, then open `Filter Check` from that screen.
 
 <img src="doc/rf-toolbox/manual/filter-setup.png" width="240" alt="Simulated filter setup with AUTO selected">
 

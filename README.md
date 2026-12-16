@@ -1,6 +1,6 @@
 # DipStick-F RF Toolbox
 
-**Extended firmware for the original NanoVNA-F (first generation)** · **v0.4.0-RC1**
+**Extended firmware for the original NanoVNA-F (first generation)** · **v0.4.0-RC2**
 
 [Español](README.es.md) · [Build](BUILD.md) · [User manual](USER-MANUAL.md) · [Validation](VALIDATION.md) · [Changelog](CHANGELOG-RF-TOOLBOX.md)
 
@@ -43,7 +43,7 @@ The [complete illustrated user manual](USER-MANUAL.md) includes step-by-step cal
 
 > **Only for the original NanoVNA-F v1 based on STM32F103VE, using the F1 build. Do not flash this image onto NanoVNA-F V2/V3, H or H4.** Other hardware targets in the inherited source tree are not part of this release's validation.
 
-Version 0.4.0-RC1 has been functionally tested on the original NanoVNA-F. Automated regression tests are included. Read the [known limitations](VALIDATION.md) and [installation instructions](BUILD.md) before updating the instrument.
+RC2 removes the redundant Advanced menu shortcut to Filter Check; access it through **Advanced → Transmission S21 → Filter Check**. RF measurement algorithms are unchanged from RC1, which was functionally tested on the original NanoVNA-F. See the validation record for RC2 test status. Read the [known limitations](VALIDATION.md) and [installation instructions](BUILD.md) before updating the instrument.
 
 ## Getting started
 

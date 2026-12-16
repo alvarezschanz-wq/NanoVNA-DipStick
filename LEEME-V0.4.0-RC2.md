@@ -1,8 +1,8 @@
-# DipStick-F v0.4.0-RC1 — RF Toolbox
+# DipStick-F v0.4.0-RC2 — RF Toolbox
 
-15/12/2026 | NanoVNA-F original (v1), STM32F103VE.
+16/12/2026 | NanoVNA-F original (v1), STM32F103VE.
 
-Versión candidata de RF Toolbox, validada funcionalmente sobre el NanoVNA-F original. La versión no constituye una certificación metrológica.
+Corrección de navegación de RC1, validada funcionalmente sobre el NanoVNA-F original. Consultar el estado de pruebas de RC2 en VALIDATION.md. La versión no constituye una certificación metrológica.
 
 ## Compilar en WSL
 
@@ -17,22 +17,22 @@ make -C NANOVNA_F test-tdr test-filter test-s21 test-usb test-navigation
 make -C NANOVNA_F prepare-update
 ```
 
-Archivo de salida e identificación de arranque: `NANOVNA_F/build/flash-alpha3e/update.bin` y `RF Toolbox V0.4-RFa3e`. PC Link informa `version` = `0.3.0` por compatibilidad.
+Archivo de salida e identificación de arranque: `NANOVNA_F/build/flash-rc2/update.bin` y `RF Toolbox V0.4.0-RC2`. PC Link informa `version` = `0.3.0` por compatibilidad.
 
 ```bash
-arm-none-eabi-size NANOVNA_F/build/NanoVNA-F_DipStick-V0.4-RF-Toolbox-alpha3e.elf
-stat -c '%s bytes' NANOVNA_F/build/flash-alpha3e/update.bin
-arm-none-eabi-nm -n NANOVNA_F/build/NanoVNA-F_DipStick-V0.4-RF-Toolbox-alpha3e.elf | grep -E ' (_ebss|_estack)$'
-(cd NANOVNA_F/build/flash-alpha3e && sha256sum -c SHA256SUMS.txt)
+arm-none-eabi-size NANOVNA_F/build/NanoVNA-F_DipStick-V0.4.0-RC2.elf
+stat -c '%s bytes' NANOVNA_F/build/flash-rc2/update.bin
+arm-none-eabi-nm -n NANOVNA_F/build/NanoVNA-F_DipStick-V0.4.0-RC2.elf | grep -E ' (_ebss|_estack)$'
+(cd NANOVNA_F/build/flash-rc2 && sha256sum -c SHA256SUMS.txt)
 ```
 
-Referencia del equipo probado: BIN 162344 B; `_ebss=0x2000e4e8`, `_estack=0x20010000`. Pueden existir diferencias de tamaño entre toolchains. El linker limita FLASH a 163840 B y exige 6144 B de separación mínima de pila. No alterar estas protecciones. Usar solo el BIN preparado y verificado. Conservar copia de un BIN funcional y seguir el procedimiento original de update.bin; no borrar toda la Flash ni modificar el bootloader. No usar update.all para este firmware.
+Referencia de compilación RC1: BIN 162344 B; `_ebss=0x2000e4e8`, `_estack=0x20010000`. Pueden existir diferencias de tamaño entre toolchains. El linker limita FLASH a 163840 B y exige 6144 B de separación mínima de pila. No alterar estas protecciones. Usar solo el BIN preparado y verificado. Conservar copia de un BIN funcional y seguir el procedimiento original de update.bin; no borrar toda la Flash ni modificar el bootloader. No usar update.all para este firmware.
 
 ## Operación
 
 - S11: herramientas originales y calibración SOL normal.
 - Advanced > Transmission S21: configurar rango, puntos y slot. ISOLATION con ambos puertos terminados separadamente en 50 ohm; THRU con conexión entre puertos. Modelo de tracking/isolation, no corrección completa de 12 términos.
-- Filter Check: análisis AUTO/LPF/HPF/BPF/BRF. La medición RAW no equivale a pérdida de inserción calibrada.
+- Advanced > Transmission S21 > Filter Check: análisis AUTO/LPF/HPF/BPF/BRF. La medición RAW no equivale a pérdida de inserción calibrada.
 - Advanced > PC Link (USB): NanoVNA Saver por COM. RAW al entrar; calibrar en PC o habilitar explícitamente `cal on` con calibraciones locales válidas y corrección PC deshabilitada. No duplicar correcciones. Hasta 201 puntos por segmento, frecuencias enteras.
 - Advanced > TDR Graph: seleccionar coaxial o VF personalizado y MEASURE. VIEW alterna las adquisiciones válidas sin otro barrido. El algoritmo abre inicialmente OVERVIEW o DETAIL; ULTRA sigue experimental y se consulta manualmente (salvo que sea la única vista válida). No se necesita seleccionar frecuencia.
 

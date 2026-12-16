@@ -38,7 +38,7 @@ ifeq ($(FILTER),1)
 DS_VERSION = V0.4-RF-Toolbox-alpha2d
 DS_DEFS += -DDT_F1_FILTER -DDT_F1_PC_O2
 ifeq ($(TDR),1)
-DS_VERSION = V0.4-RF-Toolbox-alpha3e
+DS_VERSION = V0.4.0-RC2
 DS_DEFS += -DDT_F1_TDR
 endif
 endif
@@ -108,7 +108,7 @@ test-navigation:
 # Explicit staging only; do not write to the instrument automatically.
 ifeq ($(S21)$(USB)$(FILTER),111)
 ifeq ($(TDR),1)
-FLASH_DIR = build/flash-alpha3e
+FLASH_DIR = build/flash-rc2
 IMAGE_FLAGS = --toolbox --tdr
 else
 FLASH_DIR = build/flash-alpha2d

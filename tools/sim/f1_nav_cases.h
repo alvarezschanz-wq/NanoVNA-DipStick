@@ -3,10 +3,22 @@ static int dt_sim_f1_nav(void) {
   dt_ui_start(); operation_requested=0;dt_ui_draw(REDRAW_ALL);
   expect_view(V_MENU,-1);
   row(M_ADV,DT_MENU_ROW_H);expect_view(V_ADV,-1);
-  dt_build_model();expect("Advanced contains Filter Check",M.n_items==A_COUNT&&!strcmp(M.items[A_FILTER].label,"Filter Check"));
-  expect("Advanced RF Toolbox label",!strcmp(M.items[A_FILTER].value,"RF Toolbox"));
+  dt_build_model();
+  expect("Advanced exact row count",M.n_items==A_COUNT&&A_COUNT==5
+#ifdef DT_F1_TDR
+    +1
+#endif
+  );
+  bool duplicate=false;
+  for(unsigned i=0;i<M.n_items;i++) if(!strcmp(M.items[i].label,"Filter Check"))duplicate=true;
+  expect("No Filter Check shortcut in Advanced",!duplicate);
+  expect("Original Advanced entries retained",!strcmp(M.items[A_SMITH].label,"Smith Chart")&&!strcmp(M.items[A_RX].label,"R + jX Chart")&&!strcmp(M.items[A_COAXT].label,"Coax Test"));
+  expect("S21 and PC Link retained",!strcmp(M.items[A_S21].label,"Transmission S21")&&!strcmp(M.items[A_PC_LINK].label,"PC Link (USB)"));
+#ifdef DT_F1_TDR
+  expect("TDR Graph retained",!strcmp(M.items[A_TDR].label,"TDR Graph"));
+#endif
   shot("advanced");
-  row(A_FILTER,DT_MENU_ROW_H);expect_view(V_S21_SETUP,8);
+  row(A_S21,DT_MENU_ROW_H);expect_view(V_S21_SETUP,0);
   dt_build_model();expect("S21 setup displays both entries",M.n_items==9&&!strcmp(M.items[7].label,"Filter Check")&&!strcmp(M.items[8].label,"Filter type"));
   shot("s21_setup");
   for(unsigned i=1;i<=FC_TYPE_COUNT;i++){row(8,list_row_h());expect("touch selects next filter type",T21.filter_type==i%FC_TYPE_COUNT);}
@@ -23,9 +35,9 @@ static int dt_sim_f1_nav(void) {
   keyl("SETUP");keyl("BACK");row(A_PC_LINK,DT_MENU_ROW_H);expect_view(V_PC_LINK,0);
   /* PC Link modal lives in dipstick.c; this checks only routing into it. */
   dt_go(V_MENU,M_ADV);dt_ui_draw(REDRAW_ALL);push();expect_view(V_ADV,0);
-  for(int i=0;i<A_FILTER;i++)jog(1);
-  expect_view(V_ADV,A_FILTER);push();expect_view(V_S21_SETUP,8);
-  jog(-1);expect_view(V_S21_SETUP,7);push();expect("filter chart by jog + push",U.view==V_S21_CHART&&T21.filter==1);
+  for(int i=0;i<A_S21;i++)jog(1);
+  expect_view(V_ADV,A_S21);push();expect_view(V_S21_SETUP,0);
+  for(int i=0;i<7;i++)jog(1);expect_view(V_S21_SETUP,7);push();expect("filter chart by jog + push",U.view==V_S21_CHART&&T21.filter==1);
   long_push();expect_view(V_S21_SETUP,-1);
   expect("no RF calibration writes during navigation",flash_writes==0);
 #ifdef DT_F1_TDR
@@ -104,7 +116,7 @@ static int dt_sim_f1_nav(void) {
 #endif
   const uint8_t id[]={0,0x80,0};dt_fv2_set_lcd(id);dt_go(V_ABOUT,0);dt_build_model();
 #ifdef DT_F1_TDR
-  expect("About build identity",strstr(M.version,"V0.4-RFa3e")!=NULL);
+  expect("About build identity",strstr(M.version,"V0.4.0-RC2")!=NULL);
 #else
   expect("About build identity",strstr(M.version,"V0.4-RFa2d")!=NULL);
 #endif

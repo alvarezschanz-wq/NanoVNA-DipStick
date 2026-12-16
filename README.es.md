@@ -1,6 +1,6 @@
 # DipStick-F RF Toolbox
 
-**Firmware ampliado para el NanoVNA-F original (primera generación)** · **v0.4.0-RC1**
+**Firmware ampliado para el NanoVNA-F original (primera generación)** · **v0.4.0-RC2**
 
 [English](README.md) · [Compilación](BUILD.md) · [Manual](USER-MANUAL.es.md) · [Validación](VALIDATION.md) · [Cambios de versión](CHANGELOG-RF-TOOLBOX.md)
 
@@ -39,6 +39,6 @@ Consultar el [manual de usuario ilustrado](USER-MANUAL.es.md) para calibración,
 
 **Compatibilidad:** exclusivamente NanoVNA-F v1 original, STM32F103VE. No instalar el BIN en NanoVNA-F V2/V3, H o H4. Los demás targets heredados quedan fuera de la validación de esta RC.
 
-La versión 0.4.0-RC1 fue validada funcionalmente sobre el NanoVNA-F original. Consultá [las instrucciones en castellano](LEEME-V0.4.0-RC1.md) y [las limitaciones conocidas](VALIDACION-V0.4.0-RC1.md) antes de actualizar el instrumento.
+RC2 elimina el acceso redundante a Filter Check desde Advanced: se accede mediante **Advanced → Transmission S21 → Filter Check**. Los algoritmos de medición permanecen iguales a RC1, validada funcionalmente sobre el NanoVNA-F original. Consultá [las instrucciones en castellano](LEEME-V0.4.0-RC2.md) y [las limitaciones conocidas](VALIDACION-V0.4.0-RC1.md) antes de actualizar el instrumento.
 
 Agradecimientos a HamRadioDude, DiSlord, edy555 y a la comunidad NanoVNA. Desarrollo y validación física de RF Toolbox: Leonardo (LU1WBA), con asistencia de IA. Licencia [GNU GPL v3](LICENSE). Ver [AUTHORS.md](AUTHORS.md).

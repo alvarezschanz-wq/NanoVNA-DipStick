@@ -1,4 +1,4 @@
-# Build and installation — RF Toolbox v0.4.0-RC1
+# Build and installation — RF Toolbox v0.4.0-RC2
 
 This release targets only the first-generation NanoVNA-F (STM32F103VE). Do not use a root-level H/H4 build or the F V2 build. Preserve the original bootloader, existing calibration areas and a known-good backup image. Do not perform a mass erase, change option bytes or use `update.all`.
 
@@ -18,13 +18,13 @@ make -C NANOVNA_F test-tdr test-filter test-s21 test-usb test-navigation
 make -C NANOVNA_F prepare-update
 ```
 
-Output: `NANOVNA_F/build/flash-alpha3e/update.bin`. The firmware identifies itself on the instrument as `RF Toolbox V0.4-RFa3e`.
+Output: `NANOVNA_F/build/flash-rc2/update.bin`. The firmware identifies itself on the instrument as `RF Toolbox V0.4.0-RC2`.
 
 ```sh
-arm-none-eabi-size NANOVNA_F/build/NanoVNA-F_DipStick-V0.4-RF-Toolbox-alpha3e.elf
-stat -c '%s bytes' NANOVNA_F/build/flash-alpha3e/update.bin
-arm-none-eabi-nm -n NANOVNA_F/build/NanoVNA-F_DipStick-V0.4-RF-Toolbox-alpha3e.elf | grep -E ' (_ebss|_estack)$'
-(cd NANOVNA_F/build/flash-alpha3e && sha256sum -c SHA256SUMS.txt)
+arm-none-eabi-size NANOVNA_F/build/NanoVNA-F_DipStick-V0.4.0-RC2.elf
+stat -c '%s bytes' NANOVNA_F/build/flash-rc2/update.bin
+arm-none-eabi-nm -n NANOVNA_F/build/NanoVNA-F_DipStick-V0.4.0-RC2.elf | grep -E ' (_ebss|_estack)$'
+(cd NANOVNA_F/build/flash-rc2 && sha256sum -c SHA256SUMS.txt)
 ```
 
 The reference RC1 image was 162344 bytes. The original bootloader limit is 163840 bytes (160 KiB); the linker requires at least 6144 bytes between static data and stack top. Toolchain versions can change output size. Never relax these checks to fit a build. The remaining space is reserved for fixes.

@@ -93,9 +93,6 @@ enum { A_SMITH, A_RX, A_COAXT,
 #ifdef DT_F1_USB
  A_PC_LINK,
 #endif
-#ifdef DT_F1_FILTER
- A_FILTER,
-#endif
 #ifdef DT_F1_TDR
  A_TDR,
 #endif
@@ -110,7 +107,7 @@ enum { A_SMITH, A_RX, A_COAXT,
 #elif defined(DT_F1)              // original NanoVNA-F: its own version number (the same number is in NANOVNA_F/Makefile)
 #undef DT_FV2_VERSION
 #if defined(DT_F1_TDR)
-#define DT_FV2_VERSION "V0.4-RFa3e"
+#define DT_FV2_VERSION "V0.4.0-RC2"
 #elif defined(DT_F1_FILTER)
 #define DT_FV2_VERSION "V0.4-RFa2d"
 #elif defined(DT_F1_USB)
@@ -489,9 +486,6 @@ static const char *const dt_adv_notes[] = {
 #ifdef DT_F1_USB
   "USB CDC remote S11 and S21. Local sweeps paused; no calibration writes.",
 #endif
-#ifdef DT_F1_FILTER
-  "Filter Check: AUTO, LPF, HPF, BPF and BRF. Select type, range and calibration, then open Filter Check.",
-#endif
 #ifdef DT_F1_TDR
   "Locate cable reflections versus distance using calibrated PORT 1 S11.",
 #endif
@@ -622,9 +616,6 @@ static void dt_build_model(void) {
 #ifdef DT_F1_USB
     , "PC Link (USB)"
 #endif
-#ifdef DT_F1_FILTER
-    , "Filter Check"
-#endif
 #ifdef DT_F1_TDR
     , "TDR Graph"
 #endif
@@ -639,9 +630,6 @@ static void dt_build_model(void) {
 #endif
 #ifdef DT_F1_USB
     M.items[A_PC_LINK].value = "CDC";
-#endif
-#ifdef DT_F1_FILTER
-    M.items[A_FILTER].value = "RF Toolbox";
 #endif
 #ifdef DT_F1_TDR
     M.items[A_TDR].value = "Distance to fault";
@@ -1941,9 +1929,6 @@ static void dt_select(void) {
   case V_ADV:
 #ifdef DT_F1_TDR
     if(U.sel==A_TDR){dt_tdr_open();break;}
-#endif
-#ifdef DT_F1_FILTER
-    if (U.sel==A_FILTER) { dt_s21_open(); U.sel=8; break; }
 #endif
 #ifdef DT_F1_USB
     if (U.sel==A_PC_LINK) { dt_go(V_PC_LINK,0); break; }
