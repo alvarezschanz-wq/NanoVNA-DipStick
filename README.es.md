@@ -1,6 +1,8 @@
 # DipStick-F RF Toolbox
 
-**Firmware ampliado para el NanoVNA-F original (primera generación)** · **v0.4.0-RC2**
+**Firmware ampliado para el NanoVNA-F original (primera generación)** · **v0.4.0-RC3**
+
+**Firmware comunitario independiente, no es una versión oficial de DipStick.** Mantenido por Leonardo (LU1WBA); reportar problemas de RF Toolbox en [este fork](https://github.com/alvarezschanz-wq/NanoVNA-DipStick/issues), no en el repositorio original.
 
 [English](README.md) · [Compilación](BUILD.md) · [Manual](USER-MANUAL.es.md) · [Validación](VALIDATION.md) · [Cambios de versión](CHANGELOG-RF-TOOLBOX.md)
 
@@ -11,7 +13,7 @@ RF Toolbox es una extensión independiente del firmware libre [NanoVNA-DipStick]
 | Transmission S21 | Aprovechar ambos puertos para medir magnitud y fase de redes de RF, con calibración de transmisión, sin computadora. |
 | USB PC Link | Facilitar el análisis, los barridos segmentados y la documentación de mediciones con NanoVNA Saver. |
 | Filter Check universal | Reducir cálculos manuales al caracterizar filtros LPF, HPF, BPF y BRF, con identificación automática o selección manual. |
-| TDR gráfico Auto Range | Localizar discontinuidades en líneas de transmisión. Seleccionar el coaxial o VF y medir; el equipo adquiere las bandas disponibles y permite alternar las vistas sin repetir el barrido. |
+| TDR gráfico Auto Range | Localizar discontinuidades en líneas de transmisión. Seleccionar el coaxial o VF y medir; el equipo adquiere las bandas disponibles y permite alternar las vistas sin repetir el barrido. Estimar máximos y ampliar localmente. |
 
 Se conservan las herramientas S11, Antenna Check, Cable Check y Coax Test. La filosofía es simplificar y medir, prolongando la vida útil del hardware.
 
@@ -39,6 +41,6 @@ Consultar el [manual de usuario ilustrado](USER-MANUAL.es.md) para calibración,
 
 **Compatibilidad:** exclusivamente NanoVNA-F v1 original, STM32F103VE. No instalar el BIN en NanoVNA-F V2/V3, H o H4. Los demás targets heredados quedan fuera de la validación de esta RC.
 
-RC2 elimina el acceso redundante a Filter Check desde Advanced: se accede mediante **Advanced → Transmission S21 → Filter Check**. Los algoritmos de medición permanecen iguales a RC1, validada funcionalmente sobre el NanoVNA-F original. Consultá [las instrucciones en castellano](LEEME-V0.4.0-RC2.md) y [las limitaciones conocidas](VALIDACION-V0.4.0-RC1.md) antes de actualizar el instrumento.
+RC3 incorpora estimación submuestra de picos y dos niveles de zoom matemático TDR, sobre exp3 validada en hardware. Filter Check permanece en **Advanced → Transmission S21 → Filter Check**. Consultar [VALIDATION.md](VALIDATION.md) para el estado del binario definitivo. La [incidencia #866 de Saver](https://github.com/NanoVNA-Saver/nanovna-saver/issues/866) afecta la calibración en PC de las versiones 0.6.8/0.7.3; no requiere cambios de firmware. Consultá [las instrucciones en castellano](LEEME-V0.4.0-RC3.md) y [las limitaciones conocidas](VALIDATION.md) antes de actualizar el instrumento.
 
 Agradecimientos a HamRadioDude, DiSlord, edy555 y a la comunidad NanoVNA. Desarrollo y validación física de RF Toolbox: Leonardo (LU1WBA), con asistencia de IA. Licencia [GNU GPL v3](LICENSE). Ver [AUTHORS.md](AUTHORS.md).

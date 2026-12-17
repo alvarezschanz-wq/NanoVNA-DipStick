@@ -310,14 +310,14 @@ static void sim_sweep(void) {
   }
 }
 #ifdef DT_F1_TDR
-static bool sim_tdr_fail;
+static bool sim_tdr_fail, sim_tdr_invalid;
 static bool sim_tdr_cal_banner_ok=true;
 static void sim_tdr_check_banner(void);
 static unsigned sim_tdr_fail_band, sim_tdr_scans[3], sim_tdr_points[3];
 static freq_t sim_tdr_lo, sim_tdr_hi;
 static unsigned sim_tdr_n;
 static float sim_tdr_cal_tag;
-static bool sweep(bool interrupt) { (void)interrupt; sim_tdr_lo=frequency0;sim_tdr_hi=frequency1;sim_tdr_n=sweep_points;sim_tdr_cal_tag=cal_data[0][0][0]; unsigned b=frequency1>475000000?2:frequency0>=45000000;sim_tdr_scans[b]++;sim_tdr_points[b]=sweep_points;sim_tdr_check_banner();if(sim_tdr_fail||(sim_tdr_fail_band&(1u<<b)))return false;sim_sweep();return true; }
+static bool sweep(bool interrupt) { (void)interrupt; sim_tdr_lo=frequency0;sim_tdr_hi=frequency1;sim_tdr_n=sweep_points;sim_tdr_cal_tag=cal_data[0][0][0]; unsigned b=frequency1>475000000?2:frequency0>=45000000;sim_tdr_scans[b]++;sim_tdr_points[b]=sweep_points;sim_tdr_check_banner();if(sim_tdr_fail||(sim_tdr_fail_band&(1u<<b)))return false;sim_sweep();if(sim_tdr_invalid)measured[0][2][0]=NAN;return true; }
 #endif
 static void cal_collect(int type) {
   if (cal_frequency0 != frequency0 || cal_frequency1 != frequency1 || cal_sweep_points != sweep_points) {

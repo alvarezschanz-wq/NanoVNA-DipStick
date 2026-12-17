@@ -1,6 +1,8 @@
 # DipStick-F RF Toolbox
 
-**Extended firmware for the original NanoVNA-F (first generation)** · **v0.4.0-RC2**
+**Extended firmware for the original NanoVNA-F (first generation)** · **v0.4.0-RC3**
+
+**Independent community build, not an official DipStick release.** Maintained by Leonardo (LU1WBA); report RF Toolbox issues in [this fork](https://github.com/alvarezschanz-wq/NanoVNA-DipStick/issues), not upstream.
 
 [Español](README.es.md) · [Build](BUILD.md) · [User manual](USER-MANUAL.md) · [Validation](VALIDATION.md) · [Changelog](CHANGELOG-RF-TOOLBOX.md)
 
@@ -13,7 +15,7 @@ RF Toolbox extends the original [NanoVNA-DipStick](https://github.com/HamRadioDu
 | Vector S21 transmission | Use both RF ports to measure the magnitude and phase of passive RF networks, with transmission calibration, without a PC. |
 | USB PC Link | Use NanoVNA Saver for segmented sweeps, detailed computer-assisted analysis and measurement documentation. |
 | Universal Filter Check | Reduce manual calculations when characterizing LPF, HPF, BPF and BRF responses; automatic classification or manual selection. |
-| Graphical TDR with Auto Range | Locate reflections in coaxial cables and transmission lines without manually configuring sweep frequencies. Select the cable or velocity factor and measure; switch between acquired distance views without repeating the sweep. |
+| Graphical TDR with Auto Range | Locate reflections in coaxial cables and transmission lines without manually configuring sweep frequencies. Select the cable or velocity factor and measure; switch between acquired distance views without repeating the sweep. Estimate peaks and zoom locally. |
 
 The original S11 tools, Antenna Check, Cable Check and Coax Test are retained. The project prioritizes ease of use, extending hardware life and retaining the original user experience.
 
@@ -43,7 +45,7 @@ The [complete illustrated user manual](USER-MANUAL.md) includes step-by-step cal
 
 > **Only for the original NanoVNA-F v1 based on STM32F103VE, using the F1 build. Do not flash this image onto NanoVNA-F V2/V3, H or H4.** Other hardware targets in the inherited source tree are not part of this release's validation.
 
-RC2 removes the redundant Advanced menu shortcut to Filter Check; access it through **Advanced → Transmission S21 → Filter Check**. RF measurement algorithms are unchanged from RC1, which was functionally tested on the original NanoVNA-F. See the validation record for RC2 test status. Read the [known limitations](VALIDATION.md) and [installation instructions](BUILD.md) before updating the instrument.
+RC3 adds sub-sample peak estimation and two levels of mathematical TDR zoom, based on hardware-tested exp3. Filter Check remains under **Advanced → Transmission S21 → Filter Check**. See [validation](VALIDATION.md) for the exact build status. A host-side calibration issue in Saver 0.6.8/0.7.3 is documented in [issue #866](https://github.com/NanoVNA-Saver/nanovna-saver/issues/866); no firmware change is required. Read the [known limitations](VALIDATION.md) and [installation instructions](BUILD.md) before updating the instrument.
 
 ## Getting started
 

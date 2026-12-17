@@ -107,7 +107,7 @@ enum { A_SMITH, A_RX, A_COAXT,
 #elif defined(DT_F1)              // original NanoVNA-F: its own version number (the same number is in NANOVNA_F/Makefile)
 #undef DT_FV2_VERSION
 #if defined(DT_F1_TDR)
-#define DT_FV2_VERSION "V0.4.0-RC2"
+#define DT_FV2_VERSION "V0.4.0-RC3"
 #elif defined(DT_F1_FILTER)
 #define DT_FV2_VERSION "V0.4-RFa2d"
 #elif defined(DT_F1_USB)
@@ -472,7 +472,7 @@ static const char *const dt_menu_notes[] = {
   "Length, loss and open or shorted far end of a coax run. Leave the far end open.",
   "Results you saved in Antenna Check. Lay one over a live sweep to see what changed.",
   "Step-by-step open, short and load calibration on PORT 1.",
-  "The Smith and R + jX charts and Coax Test, for when you want more than SWR.",
+  "Smith, R + jX, Coax Test and advanced tools.",
   "Theme, brightness, screen orientation, jog direction, touch calibration and SD backup.",
 };
 _Static_assert(sizeof dt_menu_notes / sizeof dt_menu_notes[0] == M_COUNT, "one note per main menu entry");
@@ -481,13 +481,13 @@ static const char *const dt_adv_notes[] = {
   "Resistance and reactance across the band, with a marker.",
   "A cable's impedance (Z0) from open and shorted readings, and its VF if you know the length.",
 #ifdef DT_F1_S21
-  "Forward transmission: filter response, cable loss and phase between the two ports.",
+  "Forward transmission: filter response, loss and phase.",
 #endif
 #ifdef DT_F1_USB
   "USB CDC remote S11 and S21. Local sweeps paused; no calibration writes.",
 #endif
 #ifdef DT_F1_TDR
-  "Locate cable reflections versus distance using calibrated PORT 1 S11.",
+  "Locate reflections with calibrated PORT 1 S11.",
 #endif
 };
 _Static_assert(sizeof dt_adv_notes / sizeof dt_adv_notes[0] == A_COUNT, "one note per Advanced entry");
@@ -498,25 +498,25 @@ static const char *dt_help_text(uint8_t view) {
 #ifdef DT_F1_S21
   case V_S21_CHART:
 #ifdef DT_F1_FILTER
-    if(T21.filter)return "#FILTER CHECK\nChoose AUTO, LPF, HPF, BPF or BRF in S21 Setup. Cycle GRAPH, RESULTS, WIDTHS and DETAIL.\nLevels relative to peak; BRF uses weaker side peak. N/A means missing or ambiguous cuts. Calibrate for loss.";
+    if(T21.filter)return "#FILTER CHECK\nS21 Setup: AUTO/LPF/HPF/BPF/BRF. GRAPH/RESULTS/WIDTHS/DETAIL.\nRelative to peak (BRF: weaker side). N/A: missing/ambiguous cuts. Calibrate for loss.";
 #endif
     /* fall through */
-  case V_S21_SETUP: return "#S21 TRANSMISSION\nConnect the device between PORT 1 and PORT 2. Calibrate the selected range and slot using two 50 ohm loads for ISOLATION, then a thru cable.\nThe dB chart shows gain or loss; phase is wrapped at 180 degrees. RAW readings are not calibrated. No reverse parameters are measured.";
+  case V_S21_SETUP: return "#S21 TRANSMISSION\nDUT between ports 1 and 2. Calibrate range/slot: two 50 ohm loads for ISOLATION, then THRU.\nGain/loss in dB; phase wraps at 180 deg. RAW is uncalibrated. Forward only.";
 #endif
 #ifdef DT_F1_TDR
-  case V_TDR_SETUP: case V_TDR_GRAPH: return "#TDR AUTO\nSelect COAX or CUSTOM, connect to PORT 1 and press MEASURE. Saved HF, VHF/UHF and optional ULTRA SOL are used automatically. ULTRA is experimental. VIEW switches snapshots; jog or touch moves the marker.\nDETAIL can contain aliased distant reflections. Compare OVERVIEW. No reflection does not prove a cable ends. Open and short look alike. Never connect a live transmitter.";
+  case V_TDR_SETUP: case V_TDR_GRAPH: return "#TDR AUTO\nCOAX/CUSTOM sets VF. PORT 1; MEASURE uses saved HF/VHF/ULTRA SOL.\nVIEW: band; jog/tap: marker; PEAK: max. ZOOM resweeps once, then narrows. BACK: full view.\nULTRA experimental. Aliasing: compare OVERVIEW. No echo does not prove cable ends. Open/short look alike. Estimates not accuracy. Never connect live RF.";
 #endif
-  case V_ADV:      return "#ADVANCED\nThe screens here go further than SWR: the Smith chart and R + jX across the band, each with a marker, and Coax Test for a cable's impedance.\n"
-                          "Nothing here is needed to check an antenna. Antenna Check does that. Hold the push, or press MENU, to return to the main menu.";
+  case V_ADV:      return "#ADVANCED\nSmith and R + jX with markers; Coax Test measures impedance.\n"
+                          "Antenna Check measures antennas. Hold middle or MENU to go back.";
   case V_MENU:     return
 #ifdef DT_FV2
-                          "#GETTING AROUND\nThe left and right keys move (hold one to keep going), the middle key opens. Hold the middle key to go back. Where a screen says jog, it means those keys.\n"
-                          "You can also tap rows and the keys along the bottom. Tap a title with a ? for its help page.\n"
+                          "#GETTING AROUND\nLeft/right (hold to repeat) = jog. The middle key opens; hold it to go back.\n"
+                          "Tap rows, bottom keys or a ? title for help.\n"
 #else
-                          "#GETTING AROUND\nRoll the jog to move (hold it to keep going), push it to open. Hold the push to go back. You can also tap rows and the keys along the bottom. Tap a title with a ? for its help page.\n"
+                          "#GETTING AROUND\nRoll the jog to move (hold it to keep going), push it to open. Hold the push to go back. Tap rows, bottom keys or a ? title for help.\n"
 #endif
 #ifdef DT_V2
-                          "#FIRST TIME\nCalibrate once per range with the OPEN, SHORT and LOAD from the box. Until then no reading can be trusted.";
+                          "#FIRST TIME\nCalibrate each range with OPEN, SHORT and LOAD before trusting readings.";
 #else
                           "#FIRST TIME\nCalibrate once per range with the OPEN, SHORT and LOAD from the box. Until then the built-in STARTER calibrations give rough readings.";
 #endif
@@ -1612,7 +1612,7 @@ static void dt_back(void) {
       if (U.vf_edit) { U.vf_edit=0; U.vf_err=0; U.dirty=true; break; }
       if (U.cab_pick) { dt_coax_close(); break; }
       dt_go(V_ADV,A_TDR); break;
-    case V_TDR_GRAPH: TD.msg=NULL; dt_go(V_TDR_SETUP,0); break;
+    case V_TDR_GRAPH: if(TD.zn) dt_tdr_full(); else { TD.msg=NULL; dt_go(V_TDR_SETUP,0); } break;
 #endif
     case V_CABLE:
       if (U.vf_edit) { U.vf_edit = 0; U.vf_err = 0; U.dirty = true; break; }
@@ -2087,7 +2087,10 @@ static void dt_move(int dir) {
 static void dt_key(int k) {
   switch (U.view) {
 #ifdef DT_F1_TDR
-  case V_TDR_GRAPH: if(k==0)dt_back();else if(k==1)dt_tdr_move(-1);else if(k==2)dt_tdr_move(1);else if(k==3){if(dt_tdr_next()!=TD.view)dt_tdr_toggle();else dt_tdr_capture();}else if(k==4)dt_tdr_capture();break;
+  case V_TDR_GRAPH:
+    if(k==0)dt_back();
+    else if(TD.zn){if(k==1||k==2)dt_tdr_move(k==1?-1:1);else if(k==3)dt_tdr_zoom();else if(k==4)dt_tdr_peak();}
+    else if(k==1)dt_tdr_peak();else if(k==2)dt_tdr_zoom();else if(k==3&&dt_tdr_next()!=TD.view)dt_tdr_toggle();else if(k>=3)dt_tdr_capture();break;
 #endif
 #ifdef DT_F1_S21
   case V_S21_CAL: if (k==0) dt_back(); else if (k==1) dt_select(); break;

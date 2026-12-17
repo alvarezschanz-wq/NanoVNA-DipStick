@@ -1,0 +1,25 @@
+make: Entering directory '/tmp/tdr2/NanoVNA-DipStick-F-TDR-Analyzer-exp2/NANOVNA_F'
+mkdir -p build/flash-tdrx2
+rm -f build/flash-tdrx2/update.bin build/flash-tdrx2/update.tmp build/flash-tdrx2/SHA256SUMS.txt
+make build/NanoVNA-F_DipStick-V0.4-TDR-Analyzer-exp2.bin
+make[1]: Entering directory '/tmp/tdr2/NanoVNA-DipStick-F-TDR-Analyzer-exp2/NANOVNA_F'
+mkdir -p build
+mkdir -p build/NanoVNA-F_DipStick-V0.4-TDR-Analyzer-exp2.objects
+set -e; for src in ../NANOVNA_F_V2/dipstick.c ../NANOVNA_F_V2/hw.c rf_f1.c si5351_f.c aic3204_f.c ../NANOVNA_F_V2/startup.c ../NANOVNA_F_V2/dt_fonts_x15.c ../vna_modules/dt_screens.c ../vna_modules/dt_gfx.c usb_cdc.c; do \
+  opt=-O2; case "$src" in */dipstick.c) opt=-Oz;; */dt_screens.c|*/dt_gfx.c) opt=-Oz;; esac; \
+  obj=build/NanoVNA-F_DipStick-V0.4-TDR-Analyzer-exp2.objects/$(basename "$src" .c).o; \
+  echo "arm-none-eabi-gcc -mcpu=cortex-m3 -mthumb -ffunction-sections -fdata-sections -fno-strict-aliasing -Wall -Wextra -Wno-unused-parameter -Wno-unused-function -Wno-unused-variable -std=gnu11 -I. -I../NANOVNA_F_V2 -I.. -I../vna_modules -DDT_V2 -DDT_FV2 -DDT_SCALE2=3 -DDT_FV2_REVC -DDT_F1 -DDT_F1_S21 -DDT_F1_USB -DDT_F1_FILTER -DDT_F1_PC_O2 -DDT_F1_TDR $opt -c $src -o $obj"; \
+  arm-none-eabi-gcc -mcpu=cortex-m3 -mthumb -ffunction-sections -fdata-sections -fno-strict-aliasing -Wall -Wextra -Wno-unused-parameter -Wno-unused-function -Wno-unused-variable -std=gnu11 -I. -I../NANOVNA_F_V2 -I.. -I../vna_modules -DDT_V2 -DDT_FV2 -DDT_SCALE2=3 -DDT_FV2_REVC -DDT_F1 -DDT_F1_S21 -DDT_F1_USB -DDT_F1_FILTER -DDT_F1_PC_O2 -DDT_F1_TDR $opt -c "$src" -o "$obj"; \
+done
+arm-none-eabi-gcc -mcpu=cortex-m3 -mthumb -O2 -ffunction-sections -fdata-sections -fno-strict-aliasing -Wall -Wextra -Wno-unused-parameter -Wno-unused-function -Wno-unused-variable -std=gnu11 -I. -I../NANOVNA_F_V2 -I.. -I../vna_modules -DDT_V2 -DDT_FV2 -DDT_SCALE2=3 -DDT_FV2_REVC -DDT_F1 -DDT_F1_S21 -DDT_F1_USB -DDT_F1_FILTER -DDT_F1_PC_O2 -DDT_F1_TDR -T link_dipstick_f1.ld -nostartfiles -Wl,--gc-sections,-Map,build/NanoVNA-F_DipStick-V0.4-TDR-Analyzer-exp2.map -specs=nano.specs -specs=nosys.specs -o build/NanoVNA-F_DipStick-V0.4-TDR-Analyzer-exp2.elf build/NanoVNA-F_DipStick-V0.4-TDR-Analyzer-exp2.objects/dipstick.o build/NanoVNA-F_DipStick-V0.4-TDR-Analyzer-exp2.objects/hw.o build/NanoVNA-F_DipStick-V0.4-TDR-Analyzer-exp2.objects/rf_f1.o build/NanoVNA-F_DipStick-V0.4-TDR-Analyzer-exp2.objects/si5351_f.o build/NanoVNA-F_DipStick-V0.4-TDR-Analyzer-exp2.objects/aic3204_f.o build/NanoVNA-F_DipStick-V0.4-TDR-Analyzer-exp2.objects/startup.o build/NanoVNA-F_DipStick-V0.4-TDR-Analyzer-exp2.objects/dt_fonts_x15.o build/NanoVNA-F_DipStick-V0.4-TDR-Analyzer-exp2.objects/dt_screens.o build/NanoVNA-F_DipStick-V0.4-TDR-Analyzer-exp2.objects/dt_gfx.o build/NanoVNA-F_DipStick-V0.4-TDR-Analyzer-exp2.objects/usb_cdc.o -lm
+arm-none-eabi-objcopy -O binary build/NanoVNA-F_DipStick-V0.4-TDR-Analyzer-exp2.elf build/NanoVNA-F_DipStick-V0.4-TDR-Analyzer-exp2.bin
+python3 ../tools/pc/check_f1_image.py build/NanoVNA-F_DipStick-V0.4-TDR-Analyzer-exp2.bin
+arm-none-eabi-size build/NanoVNA-F_DipStick-V0.4-TDR-Analyzer-exp2.elf
+make[1]: Leaving directory '/tmp/tdr2/NanoVNA-DipStick-F-TDR-Analyzer-exp2/NANOVNA_F'
+arm-none-eabi-objcopy -O binary build/NanoVNA-F_DipStick-V0.4-TDR-Analyzer-exp2.elf build/flash-tdrx2/update.tmp
+cmp build/NanoVNA-F_DipStick-V0.4-TDR-Analyzer-exp2.bin build/flash-tdrx2/update.tmp
+python3 ../tools/pc/check_f1_image.py build/flash-tdrx2/update.tmp --toolbox --tdr
+mv build/flash-tdrx2/update.tmp build/flash-tdrx2/update.bin
+cd build/flash-tdrx2 && sha256sum update.bin > SHA256SUMS.txt && cat SHA256SUMS.txt
+echo 'Verified image: NANOVNA_F/build/flash-tdrx2/update.bin' 
+make: Leaving directory '/tmp/tdr2/NanoVNA-DipStick-F-TDR-Analyzer-exp2/NANOVNA_F'

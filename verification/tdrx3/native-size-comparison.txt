@@ -1,0 +1,5 @@
+gcc (Debian 14.2.0-19) 14.2.0
+Comparison of x86-64 simulator binaries with identical -Oz, section GC, without UBSan; before additional exp3 test-only code and final help wording. Not an ARM link or Flash estimate.
+   text	   data	    bss	    dec	    hex	filename
+ 171798	  11832	1237432	1421062	 15af06	/tmp/exp2-native
+ 171062	  11832	1237432	1420326	 15ac26	/tmp/exp3-native

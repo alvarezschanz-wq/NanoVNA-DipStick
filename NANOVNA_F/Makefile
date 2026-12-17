@@ -38,7 +38,7 @@ ifeq ($(FILTER),1)
 DS_VERSION = V0.4-RF-Toolbox-alpha2d
 DS_DEFS += -DDT_F1_FILTER -DDT_F1_PC_O2
 ifeq ($(TDR),1)
-DS_VERSION = V0.4.0-RC2
+DS_VERSION = V0.4.0-RC3
 DS_DEFS += -DDT_F1_TDR
 endif
 endif
@@ -49,6 +49,15 @@ DS_CFLAGS = $(filter-out $(DEFS),$(CFLAGS)) $(DS_DEFS)
 DS_LINK = link_dipstick_f1.ld
 DS_OBJECTS = $(addprefix $(DS_OUT).objects/,$(notdir $(DS_SRCS:.c=.o)))
 # Size-optimize application/UI only; hardware, RF and USB drivers retain O2.
+# exp3: keep GCC 14 -Oz for graphics; compact TDR application code.
+# Optional APP_OPT=-Oz affects the main application TU; keep explicit PC O2 pragmas.
+APP_OPT ?= -Os
+ifeq ($(S21)$(USB)$(FILTER)$(TDR),1111)
+GFX_OPT ?= -Oz
+else
+GFX_OPT ?= -Os
+endif
+HOST_NAV_OPT ?= -Os
 .DELETE_ON_ERROR:
 
 all: $(OUT).bin
@@ -57,7 +66,7 @@ $(DS_OUT).elf: Makefile $(DS_LINK) $(DS_SRCS) f_shim.h si5351_f.h ../NANOVNA_F_V
 	@mkdir -p build
 	@mkdir -p $(DS_OUT).objects
 	@set -e; for src in $(DS_SRCS); do \
-	  opt=-O2; case "$$src" in */dipstick.c|*/dt_screens.c|*/dt_gfx.c) opt=-Os;; esac; \
+	  opt=-O2; case "$$src" in */dipstick.c) opt=$(APP_OPT);; */dt_screens.c|*/dt_gfx.c) opt=$(GFX_OPT);; esac; \
 	  obj=$(DS_OUT).objects/$$(basename "$$src" .c).o; \
 	  echo "$(CC) $(filter-out -O2,$(DS_CFLAGS)) $$opt -c $$src -o $$obj"; \
 	  $(CC) $(filter-out -O2,$(DS_CFLAGS)) $$opt -c "$$src" -o "$$obj"; \
@@ -102,13 +111,13 @@ test-filter:
 .PHONY: test-navigation prepare-update
 test-navigation:
 	@mkdir -p build/nav_test/out
-	$(HOSTCC) -Os -g -std=gnu11 -fno-strict-aliasing -fsanitize=undefined -fno-sanitize-recover=undefined -Wno-int-to-pointer-cast -DDT_V2 -DDT_FV2 -DDT_SCALE2=3 -DDT_FV2_REVC -DDT_F1 -DDT_F1_S21 -DDT_F1_USB -DDT_F1_FILTER $(filter -DDT_F1_TDR,$(DS_DEFS)) -DDT_F1_NAV_TEST -I../vna_modules -I../NANOVNA_F_V2 -o build/nav_test/test ../tools/sim/dt_sim.c ../vna_modules/dt_screens.c ../vna_modules/dt_gfx.c ../NANOVNA_F_V2/dt_fonts_x15.c -lm
+	$(HOSTCC) $(HOST_NAV_OPT) -g -std=gnu11 -fno-strict-aliasing -fsanitize=undefined -fno-sanitize-recover=undefined -Wno-int-to-pointer-cast -DDT_V2 -DDT_FV2 -DDT_SCALE2=3 -DDT_FV2_REVC -DDT_F1 -DDT_F1_S21 -DDT_F1_USB -DDT_F1_FILTER $(filter -DDT_F1_TDR,$(DS_DEFS)) -DDT_F1_NAV_TEST -I../vna_modules -I../NANOVNA_F_V2 -o build/nav_test/test ../tools/sim/dt_sim.c ../vna_modules/dt_screens.c ../vna_modules/dt_gfx.c ../NANOVNA_F_V2/dt_fonts_x15.c -lm
 	cd build/nav_test && ./test
 
 # Explicit staging only; do not write to the instrument automatically.
 ifeq ($(S21)$(USB)$(FILTER),111)
 ifeq ($(TDR),1)
-FLASH_DIR = build/flash-rc2
+FLASH_DIR = build/flash-rc3
 IMAGE_FLAGS = --toolbox --tdr
 else
 FLASH_DIR = build/flash-alpha2d

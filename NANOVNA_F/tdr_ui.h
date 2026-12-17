@@ -3,7 +3,8 @@
 enum { TDR_HF, TDR_VHF, TDR_ULTRA, TDR_BANDS };
 static struct {
   struct { float db[TDR_BINS], range, resolution; uint8_t valid, mk; } curve[TDR_BANDS];
-  float vf;
+  float vf, zlo, zhi;
+  uint16_t zn; /* nonzero: measured[1] owns the selected calibrated S11 snapshot */
   uint8_t view;
   const char *msg;
 } TD;
@@ -27,11 +28,11 @@ static const properties_t *dt_tdr_sol(unsigned band) {
 }
 static void dt_tdr_open(void) {
   for(unsigned b=0;b<TDR_BANDS;b++) TD.curve[b].valid=0;
-  TD.msg=NULL; dt_go(V_TDR_SETUP,0);
+  TD.zn=0; TD.msg=NULL; dt_go(V_TDR_SETUP,0);
 }
-static bool dt_tdr_one(unsigned band) {
+static unsigned dt_tdr_acquire(unsigned band) {
   const properties_t *p=dt_tdr_sol(band);
-  if (!p) return false;
+  if (!p) return 0;
   freq_t lo=p->_cal_frequency0,hi=p->_cal_frequency1;
   uint16_t n=p->_cal_sweep_points;
   TD.curve[band].range=tdr_range((hi-lo)/(n-1u),TD.vf);
@@ -44,17 +45,63 @@ static bool dt_tdr_one(unsigned band) {
   set_sweep_points(n); set_sweep_frequency(ST_START,lo); set_sweep_frequency(ST_STOP,hi);
   bool ok=sweep(false);
   memcpy(&current_props,spi_buffer,sizeof current_props);
-  if (ok) ok=tdr_transform(measured[0],n,TD.curve[band].db);
-  if (ok) {
-    TD.curve[band].mk=0;
-    for(unsigned k=1;k<TDR_BINS;k++)
-      if(TD.curve[band].db[k]>TD.curve[band].db[TD.curve[band].mk]) TD.curve[band].mk=k;
+  return ok?n:0;
+}
+static void dt_tdr_peak(void) {
+  unsigned b=TD.view,k=0;
+  for(unsigned i=1;i<TDR_BINS;i++) if(TD.curve[b].db[i]>TD.curve[b].db[k]) k=i;
+  TD.curve[b].mk=k; TD.msg=NULL; U.dirty=true;
+}
+static bool dt_tdr_one(unsigned band) {
+  unsigned n=dt_tdr_acquire(band);
+  if(!n || !tdr_transform(measured[0],n,TD.curve[band].db)) return false;
+  dt_tdr_peak(); return true; /* capture sets TD.view=band */
+}
+static float dt_tdr_position(float off) {
+  float f=(TD.curve[TD.view].mk+off)/(TDR_BINS-1);
+  return TD.zn?TD.zlo+(TD.zhi-TD.zlo)*f:f;
+}
+/* Reacquire selected exact SOL grid once, then keep raw samples in the
+ * existing inactive S21 workspace. No additional curve or RF buffer.
+ * The background S11 sweeps use measured[0] only. */
+static void dt_tdr_zoom(void) {
+  unsigned b=TD.view;
+  if(!TD.curve[b].valid) return;
+  float center=dt_tdr_position(tdr_peak_offset(TD.curve[b].db,TD.curve[b].mk));
+  float minspan=TD.curve[b].resolution/TD.curve[b].range;
+  float span=TD.zn?fmaxf(minspan,(TD.zhi-TD.zlo)*.25f):fminf(1,4*minspan);
+  unsigned n=TD.zn;
+  if(!n) {
+    TD.msg="Zoom sweep..."; dt_render();
+    n=dt_tdr_acquire(b);
+    TD.msg=NULL; U.have=false;
   }
-  return ok;
+  float lo=fmaxf(0,fminf(1-span,center-span*.5f));
+  float hi=fminf(1,lo+span);
+  /* Region validates its input before writing any output. The old curve
+   * and window survive acquisition failure; no redundant full transform. */
+  if(!n || !tdr_transform_region(measured[TD.zn?1:0],n,TD.curve[b].db,lo,hi)) {
+    TD.msg="Zoom failed - retry"; U.dirty=true; return;
+  }
+  if(!TD.zn) {
+    memcpy(measured[1],measured[0],n*sizeof measured[0][0]);
+    T21.have=0; TD.zn=n;
+  }
+  TD.zlo=lo; TD.zhi=hi;
+  dt_tdr_peak();
+}
+
+static void dt_tdr_full(void) {
+  unsigned b=TD.view;
+  float center=dt_tdr_position(tdr_peak_offset(TD.curve[b].db,TD.curve[b].mk));
+  TD.curve[b].valid=tdr_transform(measured[1],TD.zn,TD.curve[b].db);
+  TD.zn=0; TD.msg=NULL;
+  TD.curve[b].mk=(uint8_t)(center*(TDR_BINS-1)+.5f);
+  U.dirty=true;
 }
 static void dt_tdr_capture(void) {
   for(unsigned b=0;b<TDR_BANDS;b++) TD.curve[b].valid=0;
-  TD.vf=dt_tdr_vf(); TD.view=TDR_HF;
+  TD.zn=0; TD.vf=dt_tdr_vf(); TD.view=TDR_HF;
   TD.msg=NULL;
   if(!dt_tdr_sol(TDR_HF)&&!dt_tdr_sol(TDR_VHF)&&!dt_tdr_sol(TDR_ULTRA)) { dt_go(V_TDR_SETUP,0); return; }
   dt_go(V_TDR_GRAPH,0);
@@ -80,7 +127,7 @@ static unsigned dt_tdr_next(void) {
   }
   return TD.view;
 }
-static void dt_tdr_toggle(void) { TD.view=dt_tdr_next(); U.dirty=true; }
+static void dt_tdr_toggle(void) { if(TD.zn) dt_tdr_zoom(); else { TD.msg=NULL; TD.view=dt_tdr_next(); U.dirty=true; } }
 static void dt_tdr_move(int dir) {
   int k=(int)TD.curve[TD.view].mk+dir;
   if (TD.curve[TD.view].valid && k>=0 && k<TDR_BINS) { TD.curve[TD.view].mk=(uint8_t)k; U.dirty=true; }
@@ -88,14 +135,19 @@ static void dt_tdr_move(int dir) {
 static void dt_tdr_model(void) {
   unsigned b=TD.view;
   M.cal=TD.msg?dt_tdr_sol(b)!=NULL:TD.curve[b].valid;
-  M.screen=DT_SCR_CHART; M.title=b==TDR_HF?"TDR OVERVIEW":b==TDR_VHF?"TDR DETAIL":"TDR ULTRA"; M.chart=DT_CHART_TDR;
+  M.screen=DT_SCR_CHART; M.title=TD.zn?"TDR ZOOM":b==TDR_HF?"TDR OVERVIEW":b==TDR_VHF?"TDR DETAIL":"TDR ULTRA"; M.chart=DT_CHART_TDR;
   bool more=dt_tdr_next()!=b;
-  M.note=TD.msg?TD.msg:b==TDR_ULTRA?"Experimental | alias possible":(!more?"One band only | alias possible":"Hann | alias possible");
+  M.note=TD.msg?TD.msg:TD.zn?(b==TDR_HF?"HF zoom | alias possible":b==TDR_VHF?"VHF zoom | alias possible":"ULTRA zoom | alias possible"):b==TDR_ULTRA?"Experimental | alias possible":(!more?"One band only | alias possible":"Hann | alias possible");
   M.cab_vf=TD.vf; M.cab_len=TD.curve[b].range; M.x=TD.curve[b].resolution;
   if (TD.curve[b].valid) {
-    M.chart_n=TDR_BINS; M.mk=TD.curve[b].mk; M.r=TD.curve[b].range*M.mk/(TDR_BINS-1);
+    M.chart_n=TDR_BINS; M.mk=TD.curve[b].mk;
+    float off=tdr_peak_offset(TD.curve[b].db,M.mk);
+    M.r=TD.curve[b].range*dt_tdr_position(off);
+    M.flags=off!=0; M.cb[0]=TD.curve[b].db[M.mk];
+    if(off) M.cb[0]-=.25f*(TD.curve[b].db[M.mk-1]-TD.curve[b].db[M.mk+1])*off;
+    if(TD.zn) { M.swr=TD.zlo*TD.curve[b].range; M.cab_len=TD.zhi*TD.curve[b].range; M.flags|=2; }
     memcpy(M.ca,TD.curve[b].db,sizeof TD.curve[b].db);
   }
-  dt_set_keys("BACK","<",">",more?"VIEW":"SCAN");
-  if(more) M.keys[4]="SCAN";
+  if(TD.zn) { dt_set_keys("BACK","<",">","ZOOM"); M.keys[4]="PEAK"; }
+  else { dt_set_keys("BACK","PEAK","ZOOM",more?"VIEW":"SCAN"); if(more) M.keys[4]="SCAN"; }
 }

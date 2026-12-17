@@ -95,6 +95,24 @@ static int dt_sim_f1_nav(void) {
   expect("ULTRA view without acquisition",TD.view==TDR_ULTRA&&total==sim_tdr_scans[0]+sim_tdr_scans[1]+sim_tdr_scans[2]);
   expect("5m ULTRA peak",fabs(TD.curve[2].range*TD.curve[2].mk/(TDR_BINS-1)-5)<TD.curve[2].range/(TDR_BINS-1));
   expect("ULTRA experimental label",strstr(M.note,"Experimental")!=NULL);shot("tdr_ultra_5m");
+  /* Test real zoom dispatch, saved spectrum, restored view and failure path. */
+  cab_len=1.04;keyl("SCAN");for(int j=0;j<3&&TD.view!=TDR_ULTRA;j++)keyl("VIEW");
+  dt_build_model();expect("subsample peak estimate",fabs(M.r-1.04)<.003);shot("tdr_exp_full");
+  unsigned nzoom=sim_tdr_scans[2];T21.have=1;
+  keyl("ZOOM");expect("zoom reacquires only selected band",TD.zn==201&&sim_tdr_scans[2]==nzoom+1&&TD.view==TDR_ULTRA&&!T21.have);
+  expect("zoom restores active S11 properties",!memcmp(&current_props,&before,sizeof before));
+  dt_build_model();expect("zoom first span four nominal resolutions",fabs(M.cab_len-M.swr-4*M.x)<.0001);shot("tdr_exp_zoom1");
+  sim_sweep(); /* overwrite ordinary S11 buffer, not the cached zoom spectrum */
+  keyl("ZOOM");dt_build_model();expect("zoom second span one nominal resolution, no RF",fabs(M.cab_len-M.swr-M.x)<.0001&&sim_tdr_scans[2]==nzoom+1&&fabs(M.r-1.04)<.002);
+  shot("tdr_exp_zoom2");expect("zoom fits graphics arena",!dt_gfx_overflow());
+  jog(1);keyl("PEAK");dt_build_model();expect("peak resets marker in zoom",fabs(M.r-1.04)<.002);
+  long_push();expect("back restores full snapshot without RF",!TD.zn&&TD.view==TDR_ULTRA&&sim_tdr_scans[2]==nzoom+1&&TD.curve[2].valid);
+  sim_tdr_fail_band=4;keyl("ZOOM");expect("failed zoom retains prior curve and properties",!TD.zn&&TD.curve[2].valid&&!memcmp(&current_props,&before,sizeof before));sim_tdr_fail_band=0;
+  float saved_curve[TDR_BINS];memcpy(saved_curve,TD.curve[2].db,sizeof saved_curve);
+  sim_tdr_invalid=true;keyl("ZOOM");sim_tdr_invalid=false;
+  expect("invalid RF zoom preserves full curve and properties",!TD.zn&&TD.curve[2].valid&&!memcmp(saved_curve,TD.curve[2].db,sizeof saved_curve)&&!memcmp(&current_props,&before,sizeof before));
+  keyl("ZOOM");expect("zoom recovers after invalid RF data",TD.zn==201);long_push();
+  expect("zoom never saves calibration",sim_cal_writes==writes_before&&!memcmp(&slots[4],&saved4,sizeof saved4));
   sim_tdr_fail_band=4;keyl("SCAN");expect("failed ULTRA preserves validated views",TD.curve[0].valid&&TD.curve[1].valid&&!TD.curve[2].valid);sim_tdr_fail_band=0;long_push();
   expect("CAL banner remains OK during calibrated sweeps",sim_tdr_cal_banner_ok);
   expect("ULTRA restores active props and all SOL records",!memcmp(&current_props,&before,sizeof before)&&!memcmp(&slots[4],&saved4,sizeof saved4)&&sim_cal_writes==writes_before);
@@ -116,9 +134,20 @@ static int dt_sim_f1_nav(void) {
 #endif
   const uint8_t id[]={0,0x80,0};dt_fv2_set_lcd(id);dt_go(V_ABOUT,0);dt_build_model();
 #ifdef DT_F1_TDR
-  expect("About build identity",strstr(M.version,"V0.4.0-RC2")!=NULL);
+  expect("About build identity",strstr(M.version,"V0.4.0-RC3")!=NULL);
+  dt_render();expect("About fits graphics arena",!dt_gfx_overflow());shot("about_rc3");
 #else
   expect("About build identity",strstr(M.version,"V0.4-RFa2d")!=NULL);
 #endif
+  static const int compact_help[] = {V_MENU,V_ADV,V_S21_SETUP,V_S21_CHART
+#ifdef DT_F1_TDR
+    ,V_TDR_SETUP,V_TDR_GRAPH
+#endif
+  };
+  for(unsigned i=0;i<sizeof compact_help/sizeof compact_help[0];i++) {
+    T21.filter=compact_help[i]==V_S21_CHART;
+    U.help_from=compact_help[i]; U.view=V_HELP; dt_render();
+    expect("compact help fits without clipping",!dt_gfx_overflow()&&!dt_help_clipped);
+  }
   printf("%s: %d failure(s)\n",fails?"FAILED":"ALL F1 NAVIGATION TESTS PASSED",fails);return fails!=0;
 }

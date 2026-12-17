@@ -1,6 +1,8 @@
 # DipStick-F RF Toolbox — User manual
 
-**Firmware v0.4.0-RC2 · Original NanoVNA-F (first generation, STM32F103VE)**
+**Firmware v0.4.0-RC3 · Original NanoVNA-F (first generation, STM32F103VE)**
+
+Independent build maintained by LU1WBA. Report issues in the [RF Toolbox fork](https://github.com/alvarezschanz-wq/NanoVNA-DipStick/issues).
 
 [Español](USER-MANUAL.es.md) · [Project](README.md) · [Build and installation](BUILD.md) · [Validation and limits](VALIDATION.md)
 
@@ -44,6 +46,8 @@ Use suitable 50 Ω calibration standards and adapters. Disconnect transmitters, 
 | Frequency response analysis on a computer | PC Link (USB) |
 | Cutoff, bandwidth, rejection or filter shape | Filter Check |
 | Location of reflections in a coaxial cable | TDR Graph |
+
+<img src="doc/rf-toolbox/manual/about-rc3.png" width="220" alt="RC3 About (simulator)">
 
 ## 2. Controls and navigation
 
@@ -196,6 +200,8 @@ PC Link temporarily gives the computer control of sweep frequency and data acqui
 
 Avoid double correction. `cal on` is a protocol command, not a separate touchscreen menu. A USB reset restores RAW, so verify the state before relying on device correction. For advanced PC software development, use a single serial client at a time; closing or switching applications may reset the connection. An active local SOL does not automatically correct a RAW PC Link scan.
 
+> **Saver 0.6.8/0.7.3:** [issue #866](https://github.com/NanoVNA-Saver/nanovna-saver/issues/866), reported by N2EME. Valid complex zero calibration readings can silently disable host-side S21 correction. Verify a fresh THROUGH near 0 dB and an independent attenuator after calibrating. The reporter's local patch passed Windows/USB tests; upstream integration is not assumed. Do not replace genuine zeros or apply double correction. Standalone calibrated S21 is an alternative.
+
 ### 5.3 Serial diagnostics (optional)
 
 Send ASCII commands with CR or LF, waiting for the `ch> ` prompt. Use a terminal only when Saver is disconnected. A small test sequence is:
@@ -333,19 +339,22 @@ Numbers use VF 0.66, 201 calibration points. The nominal resolution is `c × VF/
 |:---:|:---:|:---:|
 | <img src="doc/rf-toolbox/manual/tdr-overview-short.png" width="215" alt="Simulated 10m cable overview"> | <img src="doc/rf-toolbox/manual/tdr-detail.png" width="215" alt="Simulated 10m cable detail"> | <img src="doc/rf-toolbox/manual/tdr-overview-long.png" width="215" alt="Simulated 100m cable overview"> |
 
-The 10 m examples are the same simulated cable seen on two different distance scales. The 100 m example is a separate synthetic cable; do not expect the DETAIL view to cover that distance unambiguously. The displayed markers are discrete samples (and can be moved by the operator), so they need not coincide exactly with the simulated length.
+The 10 m examples are the same simulated cable seen on two different distance scales. The 100 m example is a separate synthetic cable; do not expect the DETAIL view to cover that distance unambiguously. The marker can be moved by the operator; peak estimation does not guarantee the true cable length.
 
 ### 7.4 Read the graph and navigate
 
 | Display / key | Meaning |
 |---|---|
 | `DISTANCE` | Position of the marker along the cable. Initially placed at the strongest sampled reflection of each view, not necessarily the cable end. |
+| `DISTANCE~` | Valid local parabolic peak estimate; three decimals do not imply millimetre accuracy. |
 | `IMPULSE dB` | Impulse magnitude at the marker. Stronger reflects more; loss and multiple reflections complicate quantitative interpretation. |
 | `VF`, `Res~`, right endpoint | Selected velocity factor, nominal spatial resolution and displayed distance limit. |
-| `<` / `>` or graph tap | Move marker within current curve; hardware directional keys also work. |
+| `PEAK` | Find the strongest sampled maximum in the current view/window. |
+| `ZOOM` | Local expansion around marker; see 7.6. |
+| `<` / `>` (zoom), graph tap or hardware directional keys | Move marker. |
 | `VIEW` | Cycle through available cached bands without new RF acquisition. Short middle also cycles. If only one band is valid, VIEW is replaced by SCAN. |
 | `SCAN` | Reacquire all available bands, replacing previous snapshots. Use this on-screen key to measure again even if only one view is available. |
-| `BACK` | Return to TDR CHECK; long middle also returns. |
+| `BACK` | From zoom restore full view without RF; from full view return to TDR CHECK. Long middle also returns. |
 
 Always compare OVERVIEW before interpreting a short-range peak. A reflection beyond DETAIL/ULTRA range can alias into the view. Launch reflections near zero can mask short cables. A matched cable may have no visible far-end reflection, so absence of a peak is not proof that the cable is good or ends there. A lossy cable can make distant faults invisible. Use known cable lengths and independent checks to establish confidence. Changing cable or VF requires a fresh measurement; re-entering the tool clears the old snapshots.
 
@@ -361,6 +370,20 @@ This is an experimental short-distance view, not required for ordinary TDR opera
 | Shared slot warning | ULTRA — 5 m simulated cable |
 |:---:|:---:|
 | <img src="doc/rf-toolbox/manual/sol-conflict.png" width="230" alt="Simulated shared slot confirmation"> | <img src="doc/rf-toolbox/manual/tdr-ultra.png" width="230" alt="Simulated ultra view of 5m cable"> |
+
+### 7.6 Peak estimation and mathematical zoom
+
+Choose a suitable view and compare OVERVIEW to check for folded echoes. `PEAK` selects the strongest sampled maximum; select another echo by tapping the graph or moving the hardware keys. `DISTANCE~` indicates a valid local parabolic estimate in dB.
+
+Press `ZOOM`: only the selected band is acquired again with its exact SOL, then the response is evaluated over four nominal resolutions. Press again for a window of one nominal resolution without new RF acquisition; further presses recenter that minimum window. Vertical scale is automatic: compare numerical dB readings, not apparent heights across scales. In zoom, `PEAK` finds the window maximum, `<`/`>` move the marker and `BACK` restores the full view from the same spectrum. Return to full view before switching bands or SCAN. Keep the DUT unchanged. On `Zoom failed - retry`, check connections/calibration and retry; the prior curve is retained.
+
+| Full view | Zoom 1 | Zoom 2 |
+|:---:|:---:|:---:|
+| <img src="doc/rf-toolbox/manual/tdr-rc3-full.png" width="210" alt="Simulated full view"> | <img src="doc/rf-toolbox/manual/tdr-rc3-zoom1.png" width="210" alt="Simulated zoom 1"> | <img src="doc/rf-toolbox/manual/tdr-rc3-zoom2.png" width="210" alt="Simulated zoom 2"> |
+
+Synthetic 1.04 m example. At VF 0.66, ULTRA and 201 display samples, Zoom 2 has about 0.394 mm evaluation spacing, **not** physical resolution or accuracy. Nominal resolution remains 7.88 cm and the Hann window broadens the impulse. Multiple reflections, dispersion, loss and VF limit localization.
+
+In an exp3 test of 4.65 m RG-58, end echoes were about −8.6 dB open, −9.5 dB shorted and −22 dB with a 50 Ω load. A real load may leave a residual reflection. These are impulse magnitudes, not point-frequency return loss. Ideal open and short have equal magnitude and opposite phase; this display cannot distinguish them unambiguously. See [photos and validation](verification/rc03/exp3-hardware.md).
 
 ## 8. Practical measurement examples
 

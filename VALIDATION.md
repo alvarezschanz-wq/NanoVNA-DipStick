@@ -1,4 +1,4 @@
-# Validation and known limitations — v0.4.0-RC2
+# Validation and known limitations — v0.4.0-RC3
 
 This is a functional release candidate, not a certified metrology instrument. RC1 hardware testing was performed by the maintainer on his original NanoVNA-F. See the detailed Spanish [RC validation record](VALIDACION-V0.4.0-RC1.md) and [native regression logs](verification/rc04/native-tests.log).
 
@@ -24,3 +24,15 @@ Before a stable release: normal bench/field use, repeated power cycles and tool 
 RC2 removes only the redundant Advanced shortcut, updates the build identity and documentation, and retains the original measurement algorithms, calibration storage and linker. Native regression results are recorded in `verification/rc02/`. The maintainer (LU1WBA) reports successful ARM compilation, installation and all nine physical regression checks on his original NanoVNA-F v1. The checks cover firmware identification, the six Advanced entries, entry to Transmission S21, Filter Check and its results pages, S21 magnitude/phase, USB/NanoVNA Saver, TDR Graph and calibration persistence after restart. All passed. This is functional validation, not a new metrological characterization.
 
 Release image: `update.bin`, 162180 bytes; SHA256 `30966258c45d6b3e41ee2a7755b1b0f64b2289ac2ffa87b53b1b6d13ae87a3b5`. The image was identified by the maintainer as the tested binary and passed the structural F1 image check. Maximum stack usage has not been measured.
+
+## RC3: hardware-tested exp3 baseline and release gate
+
+The algorithms and RF/USB drivers of exp3 are frozen. The maintainer compiled exp3 with ARM GCC 14.2.1, installed it and reported all nine complementary physical tests passed on 16 December 2026: both zoom levels, distance and amplitude across scales, repeated acquisition, second peak, open/short/50 Ω terminations, removal of T and cross-tool S21/Filter Check/PC Link checks. Functional observations include location of multiple discontinuities and relative peak separation. Exact accuracy, dynamic range, stack high-water and physical HPF/BRF coverage remain unestablished.
+
+Exp3 reference (not RC3): text 163040 B, data 140 B, bss 58464 B; BIN 163180 B, 660 B flash headroom; `_ebss=0x2000e4f0`, `_estack=0x20010000` (6928 B stack space, 784 B above minimum). No exp3 binary hash was supplied. See [hardware test record](verification/rc03/exp3-hardware.md), native exp3 logs in `verification/tdrx3/`, and RC3 native tests in `verification/rc03/`.
+
+RC3 changes only version identity and About/credits in the functional firmware relative to exp3. Final ARM compilation and physical regression evidence is recorded separately in the [final release record](verification/rc03/final-image.md). Publication requires a completed record.
+
+### Independent RC1 validation and Saver compatibility
+
+N2EME reported successful standalone S21 THROUGH and nominal 10 dB attenuator measurements on another original NanoVNA-F. Saver 0.6.8 and 0.7.3 erroneously treat valid complex zero calibration readings as missing ([issue #866](https://github.com/NanoVNA-Saver/nanovna-saver/issues/866)). On RC1 in RAW with a locally patched Saver 0.7.3, a fresh six-standard 1–500 MHz calibration (101 points) yielded THROUGH extrema −0.062/+0.017 dB; a nominal 10 dB attenuator read −10.000 dB at 1 MHz and −10.246 dB at 500 MHz ([Windows/USB update](https://github.com/NanoVNA-Saver/nanovna-saver/issues/866#issuecomment-7754958490)). These are reporter-supplied functional results, not traceable accuracy specifications. Upstream acceptance and wider testing were pending at the time of the report. No firmware fix or replacement of genuine zeros is appropriate.

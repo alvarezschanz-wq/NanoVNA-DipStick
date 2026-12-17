@@ -27,10 +27,34 @@ int main(void) {
   for(int i=0;i<201;i++)g[i][0]=g[i][1]=0;
   assert(tdr_transform(g,201,db));for(int i=0;i<201;i++)assert(db[i]==-160);
   echo(201,0,1,0);assert(tdr_transform(g,201,db)&&peak(0,200)==0&&fabsf(db[0])<.003);
+  float saved_db[TDR_BINS];for(unsigned i=0;i<TDR_BINS;i++)saved_db[i]=db[i];
   g[2][0]=NAN;assert(!tdr_transform(g,201,db));assert(!tdr_transform(g,1,db));
+  assert(!tdr_transform_region(g,201,db,.1f,.2f));
+  for(unsigned i=0;i<TDR_BINS;i++)assert(db[i]==saved_db[i]);
   assert(fabsf(tdr_range(1000000,.66f)-49.46575f)<.001f);
   assert(fabsf(tdr_resolution(200000000,.66f)-.4946575f)<.001f);
   puts("PASS load, zero-distance reflection, invalid data, range and nominal resolution");
+  /* Off-grid reflector, exact 45..1300 MHz / 201-point grid. */
+  const float range=tdr_range(6275000,.66f), res=tdr_resolution(1255000000,.66f);
+  float worst_bin=0,worst_fit=0,worst_zoom=0;
+  for(int j=0;j<100;j++) {
+    float d=.85f+j*.0041f;
+    for(int i=0;i<201;i++)g[i][0]=g[i][1]=0;
+    echo(201,d/(2*range),.5,.31);assert(tdr_transform(g,201,db));
+    int k=peak(0,200);float bin=range*k/200,fit=range*(k+tdr_peak_offset(db,k))/200;
+    worst_bin=fmaxf(worst_bin,fabsf(bin-d));worst_fit=fmaxf(worst_fit,fabsf(fit-d));
+    float lo=(fit-res*.5f)/range,hi=lo+res/range;
+    assert(tdr_transform_region(g,201,db,lo,hi));k=peak(0,200);
+    float z=range*(lo+(hi-lo)*(k+tdr_peak_offset(db,k))/200);
+    worst_zoom=fmaxf(worst_zoom,fabsf(z-d));
+  }
+  printf("PASS off-grid ideal reflectors (100): worst discrete %.3f mm, fitted %.3f mm, zoom %.3f mm\n",1000*worst_bin,1000*worst_fit,1000*worst_zoom);
+  assert(worst_fit<.001f && worst_zoom<.001f);
+  assert(!tdr_transform_region(g,201,db,-.1f,.2f));assert(!tdr_transform_region(g,201,db,.5f,.5f));assert(!tdr_transform_region(g,201,db,.5f,1.1f));
+  assert(tdr_peak_offset(db,0)==0 && tdr_peak_offset(db,200)==0);
+  for(unsigned i=0;i<TDR_BINS;i++)db[i]=-160;
+  assert(tdr_peak_offset(db,100)==0);
+  puts("PASS zoom bounds, flat floor, edge marker guards");
   /* Synthetic magnitude bins test view preference independently of DFT. */
   float hf[TDR_BINS],vhf[TDR_BINS];
   for(unsigned k=0;k<TDR_BINS;k++) hf[k]=vhf[k]=-160;

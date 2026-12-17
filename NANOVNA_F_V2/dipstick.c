@@ -664,7 +664,7 @@ int main(void) {
 #endif
 #ifdef DT_F1                                // never run on a real unit: say so, for reports
 #ifdef DT_F1_TDR
-  text(LCD_W / 2, 440, &dt_font_body, C_MUTED, C_BG, 1, "RF Toolbox V0.4.0-RC2");
+  text(LCD_W / 2, 440, &dt_font_body, C_MUTED, C_BG, 1, "RF Toolbox V0.4.0-RC3");
 #elif defined(DT_F1_FILTER)
   text(LCD_W / 2, 440, &dt_font_body, C_MUTED, C_BG, 1, "RF Toolbox V0.4-RFa2d");
 #else

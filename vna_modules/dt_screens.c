@@ -800,13 +800,19 @@ static void build_about(const dt_model_t *m) {
   dt_rect(18, 44, 60, 60, T->accent);
   dt_text(48, 60, &dt_font_big, T->on_accent, DT_CENTER, "DT");
   dt_text(92, 42, &dt_font_title, T->strong, DT_LEFT, "DipStick");
+#ifdef DT_F1_TDR
+  dt_text(92, 72, &dt_font_body, T->text, DT_LEFT, "Independent build");
+#else
   dt_text(92, 72, &dt_font_body, T->text, DT_LEFT, "by Dude Tested");
+#endif
   dt_text(92, 94, &dt_font_small, T->muted, DT_LEFT, m->version ? m->version : "");
   int y = 120;
   dt_hline(0, y, DT_W, 1, T->border);
   y += 10;
   y += wrap(18, y, DT_W - 36, &dt_font_body, T->para,
-#if defined(DT_F1)
+#if defined(DT_F1_TDR)
+            "RF Toolbox by LU1WBA (GPL v3). Based on DipStick by Dude Tested, NanoVNA-D by DiSlord, NanoVNA by edy555 and F drivers by BH5HNU. Report issues to the RF Toolbox fork.", 18) + 8;
+#elif defined(DT_F1)
             "Free and open source (GPL). Experimental build for the original NanoVNA-F, using its maker's published drivers (BH5HNU); DipStick was built on NanoVNA-D by DiSlord, from the original NanoVNA by edy555.", 18) + 8;
 #elif defined(DT_FV3)
             "Free and open source (GPL). Experimental build of the NanoVNA-F V2 port for the NanoVNA-F V3; DipStick was built on NanoVNA-D by DiSlord, from the original NanoVNA by edy555.", 18) + 8;
@@ -829,7 +835,11 @@ static void build_about(const dt_model_t *m) {
     dt_rect(sx, sy, sw, sh, T->bg);
     dt_frame(sx, sy, sw, sh, 3, T->accent);
     dt_frame(sx + 6, sy + 6, sw - 12, sh - 12, 1, T->accent);
+#ifdef DT_F1_TDR
+    dt_text(DT_W / 2, sy + (sh - dt_font_big.height) / 2, &dt_font_big, T->accent_text, DT_CENTER, "RF TOOLBOX");
+#else
     dt_text(DT_W / 2, sy + (sh - dt_font_big.height) / 2, &dt_font_big, T->accent_text, DT_CENTER, "DUDE APPROVED");
+#endif
   }
   soft_keys(m);
 }
@@ -1079,32 +1089,38 @@ static void build_s21_chart(const dt_model_t *m) {
 static void build_tdr_chart(const dt_model_t *m) {
   char b[32]; int y=DT_STATUS_H;
   highlight(y,90,T->accent);
-  dt_text(18,y+6,&dt_font_small,T->muted,DT_LEFT,"DISTANCE");
+  dt_text(18,y+6,&dt_font_small,T->muted,DT_LEFT,m->flags&1?"DISTANCE~":"DISTANCE");
   dt_text(DT_W-14,y+6,&dt_font_small,T->muted,DT_RIGHT,"IMPULSE dB");
   if(m->chart_n>=2){
-    cat(dt_fmt_fixed(b,m->r,2)," m");dt_text(18,y+22,&dt_font_title,T->strong,DT_LEFT,dt_strdup(b));
-    dt_fmt_fixed(b,m->ca[m->mk],1);dt_text(DT_W-14,y+22,&dt_font_title,T->accent_text,DT_RIGHT,dt_strdup(b));
+    cat(dt_fmt_fixed(b,m->r,m->flags?3:2)," m");dt_text(18,y+22,&dt_font_title,T->strong,DT_LEFT,dt_strdup(b));
+    dt_fmt_fixed(b,m->cb[0],1);dt_text(DT_W-14,y+22,&dt_font_title,T->accent_text,DT_RIGHT,dt_strdup(b));
     char *p=cat(b,"VF ");p=dt_fmt_fixed(p,m->cab_vf,2);p=cat(p,"   Res~ ");cat(dt_fmt_fixed(p,m->x,2)," m");
     dt_text(18,y+62,&dt_font_body,T->text,DT_LEFT,dt_strdup(b));
   }else dt_text(18,y+30,&dt_font_body,T->para,DT_LEFT,"No TDR result");
   dt_frame(DT_CHART_PX,DT_CHART_PY,DT_CHART_PW,DT_CHART_PH,1,T->border);
   float top=0;
   for(int i=0;i<m->chart_n;i++)if(m->ca[i]>top)top=ceilf(m->ca[i]/10)*10;
-  const float bottom=-80;
+  float bottom=-80;
+  if((m->flags&2) && m->chart_n>=2) {
+    float lo=m->ca[0],hi=lo;
+    for(int i=1;i<m->chart_n;i++){lo=fminf(lo,m->ca[i]);hi=fmaxf(hi,m->ca[i]);}
+    top=fmaxf(-75,ceilf(hi)); bottom=fminf(top-5,fmaxf(-80,floorf(lo)));
+  }
   for(int j=0;j<=4;j++){
     int yy=DT_CHART_PY+j*(DT_CHART_PH-1)/4;
     if(j>0&&j<4)dt_hline(DT_CHART_PX,yy,DT_CHART_PW,1,T->rule);
-    dt_fmt_fixed(b,top-(top-bottom)*j/4,0);dt_text(DT_CHART_PX+4,yy+(j==4?-15:2),&dt_font_small,T->muted,DT_LEFT,dt_strdup(b));
+    dt_fmt_fixed(b,top-(top-bottom)*j/4,m->flags&2?1:0);dt_text(DT_CHART_PX+4,yy+(j==4?-15:2),&dt_font_small,T->muted,DT_LEFT,dt_strdup(b));
   }
   int yy=DT_CHART_PY+DT_CHART_PH+4;
-  dt_text(DT_CHART_PX,yy,&dt_font_small,T->muted,DT_LEFT,"0 m");
-  cat(dt_fmt_fixed(b,m->cab_len,2)," m");dt_text(DT_CHART_PX+DT_CHART_PW,yy,&dt_font_small,T->muted,DT_RIGHT,dt_strdup(b));
+  cat(dt_fmt_fixed(b,m->swr,m->flags&2?3:0)," m");dt_text(DT_CHART_PX,yy,&dt_font_small,T->muted,DT_LEFT,dt_strdup(b));
+  cat(dt_fmt_fixed(b,m->cab_len,m->flags&2?3:2)," m");dt_text(DT_CHART_PX+DT_CHART_PW,yy,&dt_font_small,T->muted,DT_RIGHT,dt_strdup(b));
   if(m->chart_n>=2){
     for(int i=0;i<m->chart_n;i++){
       dt_pts[2*i]=chart_x(m,i);
       dt_pts[2*i+1]=DT_CHART_PY+(int)((top-fmaxf(bottom,m->ca[i]))*(DT_CHART_PH-1)/(top-bottom));
     }
-    dt_polyline(dt_pts,m->chart_n,2,T->trace_color);chart_marker(m);
+    dt_polyline(dt_pts,m->chart_n,2,T->trace_color);
+    if(m->cab_len>m->swr) dt_vline(DT_CHART_PX+(int)((m->r-m->swr)/(m->cab_len-m->swr)*(DT_CHART_PW-1)+.5f),DT_CHART_PY,DT_CHART_PH,1,T->strong);
   }
   if(m->note)dt_text(DT_W/2,DT_KEYS_Y-16,&dt_font_small,T->muted,DT_CENTER,m->note);
   soft_keys(m);

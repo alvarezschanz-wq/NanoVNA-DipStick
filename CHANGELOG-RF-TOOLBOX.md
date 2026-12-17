@@ -1,5 +1,12 @@
 # RF Toolbox changelog
 
+## v0.4.0-RC3 — release candidate
+
+- Graphical TDR: local parabolic peak estimation, PEAK search, two mathematical zoom levels and automatic vertical scale.
+- Compact help and shared transform code; retain previous curve on invalid zoom acquisition. Preserve RF/USB drivers, S21, Filter Check and calibration storage from exp3/RC2.
+- Explicit independent-build identification, bilingual manuals and Saver #866 compatibility note; acknowledge N2EME's independent RC1 tests.
+- No bootloader or linker changes. See validation for final build status.
+
 ## v0.4.0-RC2 — 2026-12-16
 
 - Remove the redundant Filter Check entry from Advanced. Filter Check and Filter type remain in Transmission S21 setup.
