@@ -47,4 +47,4 @@ Mantener el alcance congelado. Usar RC1 normalmente en banco y campo; registrar 
 
 Si surge un defecto funcional, crear RC2 con corrección mínima y repetir regresiones. No modificar RF/USB ni optimizaciones sin causa demostrada. Si no se detectan fallos bloqueantes, promover el mismo código a v0.4.0 estable documentando limitaciones.
 
-Las [fotografías reales del equipo en funcionamiento](doc/rf-toolbox/photos) complementan la evidencia funcional. Las lecturas visibles no son valores de referencia independientes ni certifican la exactitud del instrumento.
+Las [fotografías reales del equipo en funcionamiento](../../doc/rf-toolbox/photos) complementan la evidencia funcional. Las lecturas visibles no son valores de referencia independientes ni certifican la exactitud del instrumento.

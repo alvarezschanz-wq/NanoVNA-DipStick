@@ -24,7 +24,7 @@ void lcd_set_flip(bool flip);
 #define DT_FLAG_JOG_REV  0x02
 #define DT_FLAG_ITU0     0x04      // ITU region bit 0 (was Classic Mode; ignored legacy bit reused)
 #define DT_FLAG_IMPORTED 0x08      // stock-layout calibrations already looked for
-#define DT_FLAG_METRES   0x20      // Cable Check in metres (default feet)
+#define DT_FLAG_METRES   0x20      // length display in metres (default feet)
 #define DT_FLAG_VF_CUSTOM 0x40     // Cable Check uses a typed velocity factor, not a coax in the list
 #define DT_FLAG_VF_B4    0x80      // custom VF hundredths, bit 4
 // Custom velocity factor is 0.00-0.99 (two digits). The config has no spare byte, so the
@@ -86,15 +86,22 @@ static const struct { const char *name; freq_t f; } dt_loss_tbl[] = {
 // The main menu holds what a first-time user needs. Charts and tests that go deeper sit one
 // level down, under Advanced, so new ones never crowd the first screen.
 enum { M_CHECK, M_MULTI, M_TUNE, M_SWR, M_CABLE, M_SAVED, M_CAL, M_ADV, M_SETTINGS, M_COUNT };
+#ifdef DT_F1
+#define DT_TOOLS_LABEL "RF Toolbox"
+#define DT_TOOLS_TITLE "RF TOOLBOX"
+#else
+#define DT_TOOLS_LABEL "Advanced"
+#define DT_TOOLS_TITLE "ADVANCED"
+#endif
 enum { A_SMITH, A_RX, A_COAXT,
+#ifdef DT_F1_TDR
+ A_TDR,
+#endif
 #ifdef DT_F1_S21
  A_S21,
 #endif
 #ifdef DT_F1_USB
  A_PC_LINK,
-#endif
-#ifdef DT_F1_TDR
- A_TDR,
 #endif
  A_COUNT };   // the SWR Chart is on the main menu: an SWR curve is a beginner's view too
 #define DT_VERSION "DT-1.16"      // shown on the About screen (H4 and V2 builds)
@@ -107,7 +114,7 @@ enum { A_SMITH, A_RX, A_COAXT,
 #elif defined(DT_F1)              // original NanoVNA-F: its own version number (the same number is in NANOVNA_F/Makefile)
 #undef DT_FV2_VERSION
 #if defined(DT_F1_TDR)
-#define DT_FV2_VERSION "V0.4.0-RC3"
+#define DT_FV2_VERSION "V0.4.0-RC4"
 #elif defined(DT_F1_FILTER)
 #define DT_FV2_VERSION "V0.4-RFa2d"
 #elif defined(DT_F1_USB)
@@ -145,7 +152,12 @@ static void dt_fv2_set_lcd(const uint8_t id[3]) {
 // U-disk bootloader, and the screen has one way up. Entries past S_COUNT are never
 // listed (their code stays as is); they reuse S_COUNT's number on, so every index
 // stays inside M.items[].
+#ifdef DT_F1
+// Reuse the invisible Screen index budget for the global units setting.
+enum { S_THEME, S_JOG, S_TOUCH, S_REF, S_ITU, S_UNITS, S_ABOUT, S_COUNT, S_BRIGHT = S_COUNT, S_GEN, S_BACKUP, S_RESTORE, S_DFU, S_SCREEN = S_UNITS };
+#else
 enum { S_THEME, S_JOG, S_TOUCH, S_REF, S_ITU, S_ABOUT, S_COUNT, S_BRIGHT = S_COUNT, S_SCREEN, S_GEN, S_BACKUP, S_RESTORE, S_DFU };
+#endif
 #elif defined(DT_V2)
 // V2_2: no dimmable backlight, no SD card, no H4 generator chip: those entries
 // sit past S_COUNT, so they are never listed (their code stays as is). They
@@ -228,7 +240,11 @@ static struct {
   uint8_t cab_busy, cab_nocal, cab_pick, cab_pick_sel;   // cab_pick: coax selector box is up
   // coax test: step 0 length, 1 open, 2 short, 3 results
   uint8_t cx_step, cx_lstep, cx_err, cx_busy;
+#ifdef DT_F1
+  int32_t cx_len10;                    // physical length in 10 um units (not display tenths); 0 = not given
+#else
   int16_t cx_len10;                    // real length in tenths of a foot or metre, 0 = not given
+#endif
   float cx_z0;
   dt_cable_t cx;
   uint8_t vf_edit, vf_n, vf_d0, vf_d1, vf_key, vf_err;  // custom velocity factor: 0.XX
@@ -305,7 +321,57 @@ static void dt_view_range(int b, freq_t *lo, freq_t *hi) {
   *hi = dt_band_hi(b) + m;
 }
 
+#ifdef DT_F1
+/* Restore the saved SOL and the original sweep after an abandoned wizard.
+ * Only metadata is kept in RAM; the error terms remain in the existing Flash slot.
+ * If no identical saved SOL exists, fail closed rather than apply half-written terms. */
+static struct { freq_t lo, hi; uint16_t n; int8_t slot; } ux2_sol;
+static int dt_slot_state(int slot) {
+  const properties_t *p = slot >= 0 ? get_properties(slot) : NULL;
+  return !p || !(p->_cal_status & CALSTAT_APPLY) ? 0 : p->_reserved == DT_CAL_STARTER ? 2 : 1;
+}
+static void dt_sol_checkpoint(void) {
+  ux2_sol.lo=frequency0; ux2_sol.hi=frequency1; ux2_sol.n=sweep_points; ux2_sol.slot=-1;
+  if (!dt_cal_ok()) return;
+  for (int i=0;i<SAVEAREA_MAX;i++) {
+    const properties_t *p=get_properties(i);
+    if (p && (p->_cal_status & CALSTAT_APPLY) && p->_reserved==current_props._reserved &&
+        p->_cal_frequency0==cal_frequency0 && p->_cal_frequency1==cal_frequency1 &&
+        p->_cal_sweep_points==cal_sweep_points &&
+        !memcmp(p->_cal_data,cal_data,3*sizeof cal_data[0])) { ux2_sol.slot=i; break; }
+  }
+}
+static void dt_sol_cancel(void) {
+  if (ux2_sol.slot<0 || load_properties(ux2_sol.slot)!=0) cal_status=0;
+  set_sweep_points(ux2_sol.n);
+  set_sweep_frequency(ST_START,ux2_sol.lo); set_sweep_frequency(ST_STOP,ux2_sol.hi);
+  U.have=false;
+}
+/* Report exact records, not merely another calibration covering the range. */
+static int dt_cal_row_state(int row) {
+  int slot; freq_t lo,hi;
+  if (row<DT_CAL_PRESETS) { slot=dt_cal_ranges[row].slot; lo=dt_cal_ranges[row].lo; hi=dt_cal_ranges[row].hi; }
+  else {
+    slot=DT_CAL_BAND_SLOT;
+#ifdef DT_F1_TDR
+    if (row==DT_CAL_PRESETS) { lo=DT_TDR_WIDE_LO; hi=DT_TDR_WIDE_HI; }
+    else
+#endif
+    { if(dt_band<0)return 0; dt_view_range(dt_band,&lo,&hi); }
+  }
+  const properties_t *p=get_properties(slot);
+  return p && p->_cal_frequency0==lo && p->_cal_frequency1==hi ? dt_slot_state(slot) : 0;
+}
+static const char *dt_band_cal_label(int b,int slot) {
+  if(slot<0)return "NO CAL";
+  const properties_t *p=get_properties(slot);
+  freq_t lo,hi; dt_view_range(b,&lo,&hi);
+  if(slot==DT_CAL_BAND_SLOT && p && p->_reserved==0 && p->_cal_frequency0==lo && p->_cal_frequency1==hi)return "BAND ONLY";
+  return dt_slot_name(slot);
+}
+#endif
 static void dt_tune_leave(void);
+static void dt_open_check(void);
 static int dt_sd_restore(uint8_t mark);
 static float dt_cx_len_m(void);
 static bool dt_cx_vf_ok(void);
@@ -472,22 +538,27 @@ static const char *const dt_menu_notes[] = {
   "Length, loss and open or shorted far end of a coax run. Leave the far end open.",
   "Results you saved in Antenna Check. Lay one over a live sweep to see what changed.",
   "Step-by-step open, short and load calibration on PORT 1.",
+#ifdef DT_F1
+  "S11 charts, coax, TDR, S21 and PC Link.",
+  "Theme, jog, touch, reference, region and units.",
+#else
   "Smith, R + jX, Coax Test and advanced tools.",
   "Theme, brightness, screen orientation, jog direction, touch calibration and SD backup.",
+#endif
 };
 _Static_assert(sizeof dt_menu_notes / sizeof dt_menu_notes[0] == M_COUNT, "one note per main menu entry");
 static const char *const dt_adv_notes[] = {
   "Impedance on the Smith chart, with the 2:1 circle and a marker.",
   "Resistance and reactance across the band, with a marker.",
   "A cable's impedance (Z0) from open and shorted readings, and its VF if you know the length.",
+#ifdef DT_F1_TDR
+  "Locate reflections with calibrated PORT 1 S11.",
+#endif
 #ifdef DT_F1_S21
   "Forward transmission: filter response, loss and phase.",
 #endif
 #ifdef DT_F1_USB
   "USB CDC remote S11 and S21. Local sweeps paused; no calibration writes.",
-#endif
-#ifdef DT_F1_TDR
-  "Locate reflections with calibrated PORT 1 S11.",
 #endif
 };
 _Static_assert(sizeof dt_adv_notes / sizeof dt_adv_notes[0] == A_COUNT, "one note per Advanced entry");
@@ -506,7 +577,7 @@ static const char *dt_help_text(uint8_t view) {
 #ifdef DT_F1_TDR
   case V_TDR_SETUP: case V_TDR_GRAPH: return "#TDR AUTO\nCOAX/CUSTOM sets VF. PORT 1; MEASURE uses saved HF/VHF/ULTRA SOL.\nVIEW: band; jog/tap: marker; PEAK: max. ZOOM resweeps once, then narrows. BACK: full view.\nULTRA experimental. Aliasing: compare OVERVIEW. No echo does not prove cable ends. Open/short look alike. Estimates not accuracy. Never connect live RF.";
 #endif
-  case V_ADV:      return "#ADVANCED\nSmith and R + jX with markers; Coax Test measures impedance.\n"
+  case V_ADV:      return "#" DT_TOOLS_TITLE "\nSmith and R + jX with markers; Coax Test measures impedance.\n"
                           "Antenna Check measures antennas. Hold middle or MENU to go back.";
   case V_MENU:     return
 #ifdef DT_FV2
@@ -542,6 +613,9 @@ static const char *dt_help_text(uint8_t view) {
   case V_SETTINGS: return "#SETTINGS\nReference 75 " OHM " is for TV coax and 75 " OHM " antennas: SWR and the Smith chart are worked out against 75 " OHM ". Calibrate with your normal 50 " OHM " LOAD as usual.\n"
                           "#ITU REGION\nPicks the IARU band plan for Antenna Check MODE targets and for band edges that differ by region (40m, 80m, 160m, 2m, 70cm). Region 2 is the Americas default.\n"
                           "#TOUCH CALIBRATION\nUse the stylus or a fingernail, not a fingertip, or taps land a little off.\n"
+#ifdef DT_F1
+                          "#UNITS\nMetric or Imperial for cable and TDR readings. Loss per 100 m or 100 ft."
+#endif
 #ifndef DT_V2
                           "#SD CARD\nBack up to SD copies every calibration to the card's DIPSTICK folder."
 #endif
@@ -580,7 +654,7 @@ static void dt_build_model(void) {
     break;
   case V_MENU: {
     static const char *const labels[M_COUNT] = {"Antenna Check", "Multi-band Scan", "Tune Mode", "SWR Chart", "Cable Check",
-                                                "Saved Results", "Calibrate", "Advanced", "Settings"};
+                                                "Saved Results", "Calibrate", DT_TOOLS_LABEL, "Settings"};
     bool any_cal = dt_own_cal();                   // starters alone still say START HERE
     M.screen = DT_SCR_MENU; M.title = "MAIN MENU"; M.numbered = 1;
     M.cal = dt_cal_state();
@@ -593,7 +667,11 @@ static void dt_build_model(void) {
       if (n) { char *p = dt_fmt_uint(cnt, n); strcpy(p, " saved"); M.items[M_SAVED].value = cnt; }
       else M.items[M_SAVED].value = "none"; }
     M.items[M_SWR].value = dt_band >= 0 ? dt_bands[dt_band].name : NULL;
+#ifdef DT_F1
+    M.items[M_ADV].value = "RF tools";
+#else
     M.items[M_ADV].value = "charts, coax";
+#endif
     M.items[M_CAL].value = !any_cal ? "START HERE" : dt_cal_state() == 1 ? "OK" : "NEEDED";
     M.items[M_CAL].value_good = any_cal && dt_cal_state() == 1;
     M.items[M_CAL].value_warn = !M.items[M_CAL].value_good;
@@ -610,17 +688,17 @@ static void dt_build_model(void) {
   }
   case V_ADV: {
     static const char *const labels[A_COUNT] = {"Smith Chart", "R + jX Chart", "Coax Test"
+#ifdef DT_F1_TDR
+    , "TDR Analyzer"
+#endif
 #ifdef DT_F1_S21
     , "Transmission S21"
 #endif
 #ifdef DT_F1_USB
     , "PC Link (USB)"
 #endif
-#ifdef DT_F1_TDR
-    , "TDR Graph"
-#endif
     };
-    M.screen = DT_SCR_MENU; M.title = "ADVANCED"; M.numbered = 1;
+    M.screen = DT_SCR_MENU; M.title = DT_TOOLS_TITLE; M.numbered = 1;
     M.cal = dt_cal_state();
     for (int i = 0; i < A_COUNT; i++) M.items[i].label = labels[i];
     M.items[A_SMITH].value = M.items[A_RX].value = dt_band >= 0 ? dt_bands[dt_band].name : NULL;
@@ -629,7 +707,7 @@ static void dt_build_model(void) {
     M.items[A_S21].value = "dB, phase";
 #endif
 #ifdef DT_F1_USB
-    M.items[A_PC_LINK].value = "CDC";
+    M.items[A_PC_LINK].value = "USB CDC";
 #endif
 #ifdef DT_F1_TDR
     M.items[A_TDR].value = "Distance to fault";
@@ -664,7 +742,7 @@ static void dt_build_model(void) {
       M.f_dip = U.res.f_dip; M.bw = U.res.bw_hi - U.res.bw_lo;
       dt_at_freq(M.target, &M.t_swr, &M.t_r, &M.t_x);
       // Stars rate the SWR at the target: that's where you'll operate
-      if ((U.res.flags & DTM_VALID) && !(U.res.flags & DTM_OPEN) && !M.uncal) M.stars = dt_stars(M.t_swr);   // no stars for rough readings
+      if ((U.res.flags & DTM_VALID) && !(U.res.flags & DTM_OPEN) && !M.uncal && M.cal==1) M.stars = dt_stars(M.t_swr);   // no stars for rough readings
       if (M.band_hi > M.band_lo) { M.swr_edge_lo = dt_swr_at_freq(M.band_lo); M.swr_edge_hi = dt_swr_at_freq(M.band_hi); }
       int n = sweep_points < DT_CURVE_MAX ? sweep_points : DT_CURVE_MAX;
       for (int i = 0; i < n; i++) M.curve[i] = dt_swr_point(i * (sweep_points - 1) / (n - 1));
@@ -717,15 +795,24 @@ static void dt_build_model(void) {
     for (int i = 0; i < n && i < DT_LIST_MAX; i++) {
       int slot = dt_band_cal_slot(first + i);
       M.items[i].label = dt_bands[first + i].name;
+#ifdef DT_F1
+      /* Match dt_select_band's preference for the complete displayed window. */
+      freq_t lo,hi; dt_view_range(first+i,&lo,&hi);
+      int full=dt_cal_slot_for(lo,hi); if(full>=0)slot=full;
+      M.items[i].value=dt_band_cal_label(first+i,slot);
+      M.items[i].value_good=dt_slot_state(slot)==1;
+      M.items[i].value_warn=!M.items[i].value_good;
+#else
       M.items[i].value = slot >= 0 ? dt_slot_name(slot) : "NO CAL";
       M.items[i].value_warn = slot < 0;
+#endif
     }
     M.n_items = n;
     dt_set_keys("BACK", "UP", "DOWN", "SELECT");
     break;
   }
   case V_CAL_SETUP:
-    M.screen = DT_SCR_LIST; M.title = "CALIBRATE"; M.cal = dt_cal_ok();
+    M.screen = DT_SCR_LIST; M.title = "CALIBRATE"; M.cal = dt_cal_state();
     for (int i = 0; i < DT_CAL_PRESETS; i++) M.items[i].value = dt_cal_ranges[i].span;
     M.items[0].label = "HF all bands"; M.items[1].label = "VHF / UHF"; M.items[2].label = "LoRa / 33cm";
 #ifdef DT_V2
@@ -746,6 +833,18 @@ static void dt_build_model(void) {
     if(dt_band>=0 && dt_is_wide_sol(get_properties(DT_TDR_WIDE_SLOT))) {
       M.items[DT_CAL_CHOICES].label="This band (replaces ULTRA)";
     }
+#endif
+#ifdef DT_F1
+    for(int i=0;i<M.n_items;i++) {
+      int state=dt_cal_row_state(i);
+      M.items[i].value_good=state==1; M.items[i].value_warn=state!=1;
+      if(i==U.sel) M.cal=state; // status refers to selected calibration row
+      if(i==U.sel && i<DT_CAL_PRESETS)
+        M.note=state==1?"Saved SOL for this range. Recalibrate after changing cables.":state==2?"STARTER: approximate. Calibrate with your kit.":"NO CAL for this preset. Use OPEN, SHORT and LOAD.";
+    }
+#ifdef DT_F1_TDR
+    if(U.del_armed && U.cal_range==U.sel) { M.items[U.sel].value_good=0; M.items[U.sel].value_warn=1; }
+#endif
 #endif
     dt_set_keys("MENU", "UP", "DOWN", "START");
 #ifdef DT_F1_TDR
@@ -789,7 +888,10 @@ static void dt_build_model(void) {
     M.screen = DT_SCR_LIST; M.title = "SETTINGS";
     M.items[S_THEME].label = "Theme";               M.items[S_THEME].value = dt_themes[M.theme].name;
     M.items[S_BRIGHT].label = "Brightness";         M.items[S_BRIGHT].value = bright;
-#ifdef DT_V2
+#ifdef DT_F1
+    M.items[S_UNITS].label = "Units";
+    M.items[S_UNITS].value = (DT_CFG_FLAGS & DT_FLAG_METRES) ? "Metric" : "Imperial";
+#elif defined(DT_V2)
     // The SAA-2N's panel sits the other way round from the H4's: its upright
     // view is the alternative rotation, which the V2 host sets as its default
     M.items[S_SCREEN].label = "Screen";             M.items[S_SCREEN].value = (DT_CFG_FLAGS & DT_FLAG_ROT_ALT) ? "Normal" : "Flipped";
@@ -820,6 +922,9 @@ static void dt_build_model(void) {
            : U.sel == S_DFU ? "Press twice: the screen goes dark, ready for a new firmware over USB. Switch off and on to cancel."
            : U.sel == S_REF ? "75 " OHM " for TV coax and 75 " OHM " antennas. Calibrate with the usual 50 " OHM " LOAD."
            : U.sel == S_ITU ? "IARU Region 1 Europe/Africa, 2 Americas, 3 Asia-Pacific. Sets Antenna Check MODE targets and band edges."
+#ifdef DT_F1
+           : U.sel == S_UNITS ? "Cable lengths, TDR and loss per 100 m or 100 ft."
+#endif
            : U.sel == S_TOUCH ? "Use the stylus or a fingernail, not a fingertip. A fingertip gives a rough calibration, and taps then land a little off."
 #if defined(DT_FV2)
            : "CHANGE steps through each setting. Jog direction swaps what the left and right keys do.";
@@ -845,8 +950,13 @@ static void dt_build_model(void) {
     break;
   case V_TUNE:
     M.screen = DT_SCR_TUNE; M.title = "TUNE";
+    #ifdef DT_F1
+    M.cal = dt_slot_state(U.tune_cal);
+    M.uncal = M.cal==0;
+#else
     M.cal = U.tune_cal >= 0;
     M.uncal = U.tune_cal < 0;
+#endif
     for (int b = 0; b < DT_BAND_COUNT; b++)
       if (U.tune_f >= dt_band_lo(b) && U.tune_f <= dt_band_hi(b)) { M.band = dt_bands[b].name; break; }
     M.tune_f = U.tune_f; M.tune_step = dt_tune_steps[U.tune_step];
@@ -854,7 +964,7 @@ static void dt_build_model(void) {
       M.flags = DTM_VALID | (U.tune_swr > 50.0f || U.tune_swr != U.tune_swr ? DTM_OPEN : 0);
       M.swr = U.tune_swr; M.r = U.tune_r; M.x = U.tune_x;
       M.tune_best = U.tune_best;
-      if (!(M.flags & DTM_OPEN) && !M.uncal) M.stars = dt_stars(U.tune_swr);
+      if (!(M.flags & DTM_OPEN) && !M.uncal && M.cal==1) M.stars = dt_stars(U.tune_swr);
     }
     dt_set_keys("MENU", "STEP", "\x81", "+");
     M.keys[4] = "FREQ";
@@ -925,8 +1035,12 @@ static void dt_build_model(void) {
     M.vf_key = U.vf_key; M.vf_err = U.vf_err;
     if (U.vf_edit)       dt_set_keys("CANCEL", "OK", NULL, NULL);
     else if (U.cab_pick) dt_set_keys("CANCEL", "CUSTOM", "SELECT", NULL);
+#ifdef DT_F1
+    else                 dt_set_keys("MENU", "COAX", "TABLE", "MEASURE");
+#else
     else                 dt_set_keys("MENU", "COAX", M.cab_feet ? "M" : "FT", "TABLE");
     if (!U.cab_pick && !U.vf_edit) M.keys[4] = "MEASURE";
+#endif
     M.key_wide_last = 1;
 #ifdef DT_F1_TDR
     if(U.view==V_TDR_SETUP) {
@@ -949,7 +1063,17 @@ static void dt_build_model(void) {
     M.screen = DT_SCR_COAXT; M.title = "COAX TEST";
     M.cx_step = U.cx_step; M.cx_busy = U.cx_busy;
     M.cx_unit = feet ? "ft" : "m";
+#ifdef DT_F1
+    if (U.cx_len10) {
+      int unit = feet ? 3048 : 10000;  // tenths of a foot/metre in 10 um units
+      float v = U.cx_len10 / (10.0f * unit);
+      // Preserve short converted lengths; show extra decimals only when needed.
+      dt_fmt_fixed(len, v, U.cx_len10 % unit ? (v < 10 ? 3 : v < 100 ? 2 : 1) : 1);
+      M.cx_len = len;
+    }
+#else
     if (U.cx_len10) { dt_fmt_fixed(len, U.cx_len10 / 10.0f, 1); M.cx_len = len; }
+#endif
     { static const char *const st[3] = {"0.1", "1", "10"}; char *p = dt_cat(stepv, st[U.cx_lstep % 3]); p = dt_cat(p, " "); dt_cat(p, M.cx_unit); M.cx_stepv = stepv; }
     static const char *const msgs[] = {NULL,
       "No reading: calibrate HF all bands first (and VHF/UHF for short cables).",
@@ -963,8 +1087,12 @@ static void dt_build_model(void) {
     M.cx_vf = lm > 0 && U.cx.delay > 0 ? 2.0f * lm / (DT_C_MPS * U.cx.delay) : 0;
     if (U.cx_step == 0)      { dt_set_keys("BACK", "STEP", "\x81", "+"); M.keys[4] = "NEXT"; }
     else if (U.cx_step < 3)  { dt_set_keys("BACK", "MEASURE", NULL, NULL); M.key_wide_last = 1; }
+#ifdef DT_F1
+    else                     dt_set_keys("BACK", "AGAIN", dt_cx_vf_ok() ? "USE VF" : NULL, NULL);
+#else
     else if (dt_cx_vf_ok())  dt_set_keys("BACK", feet ? "M" : "FT", "AGAIN", "USE VF");
     else                     dt_set_keys("BACK", feet ? "M" : "FT", "AGAIN", NULL);
+#endif
     break;
   }
   case V_CABLE_TBL: {
@@ -1182,6 +1310,9 @@ void dt_ui_start(void) {
 static const uint8_t dt_cal_type[3] = {CAL_OPEN, CAL_SHORT, CAL_LOAD};
 
 static void dt_cal_begin(uint8_t range) {
+#ifdef DT_F1
+  dt_sol_checkpoint(); U.have=false;
+#endif
   freq_t lo, hi;
   U.cal_range = range;
   if (range < DT_CAL_PRESETS) {
@@ -1534,8 +1665,12 @@ static int dt_list_len(void) {
 static const int16_t dt_cx_steps[3] = {1, 10, 100};   // 0.1, 1, 10 ft or m
 
 static float dt_cx_len_m(void) {
+#ifdef DT_F1
+  return U.cx_len10 * 0.00001f;
+#else
   float v = U.cx_len10 / 10.0f;
   return (DT_CFG_FLAGS & DT_FLAG_METRES) ? v : v / 3.28084f;
+#endif
 }
 static void dt_cx_restore(void) {
   U.cx_busy = 0;
@@ -1581,13 +1716,24 @@ static void dt_cx_use_vf(void) {
 
 static void dt_back(void) {
   switch (U.view) {
-    case V_MENU:      dt_go(V_CHECK, 0); break;
+    case V_MENU:
+#ifdef DT_F1
+      if(dt_band>=0)dt_open_check(); else dt_go(V_GROUPS,0);
+#else
+      dt_go(V_CHECK, 0);
+#endif
+      break;
     case V_CHECK:     dt_go(V_MENU, M_CHECK); break;
     case V_MULTI:     dt_go(V_MENU, M_MULTI); break;
     case V_GROUPS:    dt_go(dt_band >= 0 ? V_CHECK : V_MENU, 0); break;
     case V_BANDS:     dt_go(V_GROUPS, U.group); break;
     case V_CAL_SETUP: dt_go(V_MENU, M_CAL); break;
-    case V_CAL_STEP:  dt_go(V_CAL_SETUP, U.cal_range); break;
+    case V_CAL_STEP:
+#ifdef DT_F1
+      if(U.cal_busy)break;
+      dt_sol_cancel();
+#endif
+      dt_go(V_CAL_SETUP, U.cal_range); break;
     case V_CAL_DONE:  dt_go(V_MENU, M_CHECK); break;
     case V_SETTINGS:  dt_go(V_MENU, M_SETTINGS); break;
     case V_ABOUT:     dt_go(V_SETTINGS, S_ABOUT); break;
@@ -1636,12 +1782,18 @@ static void dt_chart_open(int chart) {
 }
 
 static void dt_open_check(void) {
+#ifdef DT_F1
+  U.have=false;
+#endif
   if (dt_band >= 0) dt_select_band(dt_band);       // reloads the best calibration for the band
   else dt_enter();
   dt_go(V_CHECK, 0);
 }
 
 static void dt_open_band(int b) {
+#ifdef DT_F1
+  U.have=false;
+#endif
   U.cmp_seq = 0;
   if (dt_band_cal_slot(b) < 0) {                   // no calibration covers it: calibrate first
     dt_band = b;
@@ -1972,7 +2124,11 @@ static void dt_select(void) {
                      lcd_setBrightness(config._brightness);
 #endif
                      break;
+#ifdef DT_F1
+      case S_UNITS:  DT_CFG_FLAGS ^= DT_FLAG_METRES; break;
+#else
       case S_SCREEN: DT_CFG_FLAGS ^= DT_FLAG_ROT_ALT; dt_apply_rotation(); break;
+#endif
       case S_JOG:    DT_CFG_FLAGS ^= DT_FLAG_JOG_REV; break;
       case S_TOUCH:  dt_touch_calibrate(); break;
       case S_REF:    DT_CFG_FLAGS ^= DT_FLAG_Z75; break;
@@ -2037,10 +2193,19 @@ static void dt_move(int dir) {
   if (U.view == V_TUNE) { dt_tune_move(dir); return; }
   if (U.view == V_COAXT) {                         // jog sets the real length
     if (U.cx_step != 0) return;
+#ifdef DT_F1
+    int32_t unit = (DT_CFG_FLAGS & DT_FLAG_METRES) ? 10000 : 3048;
+    int32_t v = U.cx_len10 + (dir > 0 ? unit : -unit) * dt_cx_steps[U.cx_lstep % 3];
+    if (v < 0) v = 0;
+    if (v > 99990000) v = 99990000; // same physical limit, 999.9 m, in either display system
+    U.cx_len10 = v;
+#else
     int v = U.cx_len10 + (dir > 0 ? 1 : -1) * dt_cx_steps[U.cx_lstep % 3];
     if (v < 0) v = 0;
     if (v > 9999) v = 9999;
-    U.cx_len10 = (int16_t)v; U.dirty = true;
+    U.cx_len10 = (int16_t)v;
+#endif
+    U.dirty = true;
     return;
   }
   if (dt_cable_selector_view() && U.vf_edit) {            // jog walks the keypad; push activates the key
@@ -2088,9 +2253,22 @@ static void dt_key(int k) {
   switch (U.view) {
 #ifdef DT_F1_TDR
   case V_TDR_GRAPH:
-    if(k==0)dt_back();
-    else if(TD.zn){if(k==1||k==2)dt_tdr_move(k==1?-1:1);else if(k==3)dt_tdr_zoom();else if(k==4)dt_tdr_peak();}
-    else if(k==1)dt_tdr_peak();else if(k==2)dt_tdr_zoom();else if(k==3&&dt_tdr_next()!=TD.view)dt_tdr_toggle();else if(k>=3)dt_tdr_capture();break;
+    if (k == 0) {
+      dt_back();
+    } else if (TD.zn) {
+      if (k == 1 || k == 2) dt_tdr_move(k == 1 ? -1 : 1);
+      else if (k == 3) dt_tdr_zoom();
+      else if (k == 4) dt_tdr_peak();
+    } else if (k == 1) {
+      dt_tdr_peak();
+    } else if (k == 2) {
+      dt_tdr_zoom();
+    } else if (k == 3 && dt_tdr_next() != TD.view) {
+      dt_tdr_toggle();
+    } else if (k >= 3) {
+      dt_tdr_capture();
+    }
+    break;
 #endif
 #ifdef DT_F1_S21
   case V_S21_CAL: if (k==0) dt_back(); else if (k==1) dt_select(); break;
@@ -2192,9 +2370,14 @@ static void dt_key(int k) {
     }
     if (k == 0) dt_go(V_MENU, M_CABLE);
     if (k == 1) dt_coax_open();
+#ifdef DT_F1
+    if (k == 2) dt_go(V_CABLE_TBL, 0);
+    if (k == 3) dt_cable_measure();
+#else
     if (k == 2) { DT_CFG_FLAGS ^= DT_FLAG_METRES; dt_save_config(); U.dirty = true; }
     if (k == 3) dt_go(V_CABLE_TBL, 0);
     if (k == 4) dt_cable_measure();
+#endif
     break;
   case V_CABLE_TBL:
     if (k == 0) dt_back();
@@ -2230,6 +2413,10 @@ static void dt_key(int k) {
     } else {
       bool use = dt_cx_vf_ok();                    // BACK, M or FT, AGAIN, USE VF
       if (k == 0) dt_go(V_ADV, A_COAXT);
+#ifdef DT_F1
+      if (k == 1) { U.cx_step = 0; U.dirty = true; }
+      if (k == 2 && use) dt_cx_use_vf();
+#else
       if (k == 2) { U.cx_step = 0; U.dirty = true; }
       if (k == 1) {                                // units: keep the length the same
         float lm = dt_cx_len_m();
@@ -2239,6 +2426,7 @@ static void dt_key(int k) {
         U.dirty = true;
       }
       if (k == 3 && use) dt_cx_use_vf();
+#endif
     }
     break;
   default:                                         // lists: BACK or MENU, UP, DOWN, SELECT

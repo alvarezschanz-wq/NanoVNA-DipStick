@@ -1,0 +1,65 @@
+make: Entering directory '/tmp/ux2/NanoVNA-DipStick-F-UI-Refinement-exp1/NANOVNA_F'
+gcc -Os -g -std=gnu11 -fno-strict-aliasing -fsanitize=undefined -fno-sanitize-recover=undefined -Wno-int-to-pointer-cast -DDT_V2 -DDT_FV2 -DDT_SCALE2=3 -DDT_FV2_REVC -DDT_F1 -DDT_F1_S21 -DDT_F1_USB -DDT_F1_FILTER  -DDT_F1_NAV_TEST -I../vna_modules -I../NANOVNA_F_V2 -o build/nav_test/test ../tools/sim/dt_sim.c ../vna_modules/dt_screens.c ../vna_modules/dt_gfx.c build/dt_fonts_f1.c -lm
+cd build/nav_test && ./test
+  ok   view MENU sel -1 (got MENU sel 6)
+  ok   view ADV sel -1 (got ADV sel 0)
+  ok   Advanced exact row count
+  ok   No Filter Check shortcut in Advanced
+  ok   Original Advanced entries retained
+  ok   S21 and PC Link retained
+  ok   view S21_SETUP sel 0 (got S21_SETUP sel 0)
+  ok   S21 setup displays both entries
+  ok   touch selects next filter type
+  ok   touch selects next filter type
+  ok   touch selects next filter type
+  ok   touch selects next filter type
+  ok   touch selects next filter type
+  ok   view S21_CHART sel -1 (got S21_CHART sel 0)
+  ok   Filter graph opened by actual touch
+  ok   complete S21 acquisition
+  ok   graph identifies BPF
+  ok   results by soft key
+  ok   widths by physical central key
+  ok   detail by physical central key
+  ok   graph again by touch
+  ok   view S21_SETUP sel -1 (got S21_SETUP sel 0)
+  ok   view ADV sel -1 (got ADV sel 3)
+  ok   view S21_SETUP sel 0 (got S21_SETUP sel 0)
+  ok   original S21 chart
+  ok   original phase
+  ok   view PC_LINK sel 0 (got PC_LINK sel 0)
+  ok   view ADV sel 0 (got ADV sel 0)
+  ok   view ADV sel 3 (got ADV sel 3)
+  ok   view S21_SETUP sel 0 (got S21_SETUP sel 0)
+  ok   view S21_SETUP sel 7 (got S21_SETUP sel 7)
+  ok   filter chart by jog + push
+  ok   view S21_SETUP sel -1 (got S21_SETUP sel 0)
+  ok   no RF calibration writes during navigation
+  ok   About build identity
+  ok   view GROUPS sel 0 (got GROUPS sel 0)
+  ok   UX2 cancel from first start leaves RAW and original grid
+  ok   UX2 exact own preset green, starter and absent warned
+  ok   UX2 checkpoint identifies previous SOL
+  ok   UX2 cancel reloads exact saved SOL, grid and clears stale result
+  ok   view CAL_SETUP sel 1 (got CAL_SETUP sel 1)
+  ok   UX2 soft BACK restores saved SOL without write
+  ok   UX2 missing checkpoint slot fails closed
+  ok   UX2 selected preset banner follows STARTER
+  ok   UX2 selected absent preset banner follows NO CAL
+  ok   UX2 custom calibration label reflects exact band
+  ok   UX2 BACK reselects actual band and invalidates previous sweep
+  ok   UX2 Tune uses HF SOL
+  ok   UX2 Tune uncovered point disables correction
+  ok   UX2 Tune NO CAL model
+  ok   UX2 Tune STARTER model
+  ok   UX2 Tune recovers valid correction
+  ok   UX2 real rendering retains calibrated GOOD across themes
+  ok   UX2 real rendering hides verdicts for rough and open flags across themes
+  ok   UX2 all confidence renders fit graphics arena
+  ok   UX2 no calibration Flash writes in added tests
+  ok   compact help fits without clipping
+  ok   compact help fits without clipping
+  ok   compact help fits without clipping
+  ok   compact help fits without clipping
+ALL F1 NAVIGATION TESTS PASSED: 0 failure(s)
+make: Leaving directory '/tmp/ux2/NanoVNA-DipStick-F-UI-Refinement-exp1/NANOVNA_F'

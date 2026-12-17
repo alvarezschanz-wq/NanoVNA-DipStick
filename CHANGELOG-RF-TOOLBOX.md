@@ -1,5 +1,27 @@
 # RF Toolbox changelog
 
+## v0.4.0-RC4 — release candidate
+
+- Consolidate hardware-tested UX1/UX2/UX3: lossless F1 big-font RLE; clearer calibration state and SOL cancel recovery; correct Tune coverage; global Metric/Imperial; RF Toolbox menu and consistent TDR axes; exact volatile Coax Test length.
+- Preserve calibrated measurement algorithms, USB, stored formats, original bootloader and linker. No new measurement tools.
+- Update bilingual manuals, credits and validation. Exact RC4 image gated separately.
+- Clarify TDR key-dispatch and simulator-test indentation; no functional change.
+
+## V0.4-UX3 — experimental (not a release)
+
+- Global units, menu organization and Coax Test length preservation. Maintainer hardware checklist PASS.
+
+## V0.4-UX2 — experimental (not a release)
+
+- Antenna Check / Tune: no positive or negative verdict from uncalibrated or starter readings.
+- Restore saved SOL and sweep grid on cancelled calibration; Tune correction disabled outside saved SOL coverage.
+- Exact calibration row status, band label and BACK navigation fixes.
+
+## V0.4-UX1 — experimental (not a release)
+
+- F1-only lossless RLE packing of the big font; existing font source and renderers retained.
+- No UI/measurement/calibration changes except the experimental identity. See verification/ux1 for native tests and subsequent hardware PASS report.
+
 ## v0.4.0-RC3 — release candidate
 
 - Graphical TDR: local parabolic peak estimation, PEAK search, two mathematical zoom levels and automatic vertical scale.

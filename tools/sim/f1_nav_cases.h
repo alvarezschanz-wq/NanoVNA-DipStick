@@ -1,4 +1,109 @@
 /* Drive the actual menu model, input dispatcher, jog, touch and screen renderer. */
+extern int dt_gfx_test_text(const char *s,int color);
+static void ux2_confidence_tests(void) {
+  const unsigned sol=CALSTAT_APPLY|CALSTAT_ED|CALSTAT_ES|CALSTAT_ER;
+  unsigned writes=sim_cal_writes;
+  memset(slot_used,0,sizeof slot_used);
+  dt_band=-1; cal_status=0; set_sweep_points(101);
+  set_sweep_frequency(ST_START,14000000); set_sweep_frequency(ST_STOP,14500000);
+  dt_go(V_MENU,M_CHECK);dt_render();keyl("BACK");expect_view(V_GROUPS,0);
+  dt_cal_begin(1);cal_data[0][0][0]=.987f;dt_back();
+  expect("UX2 cancel from first start leaves RAW and original grid",!dt_cal_ok()&&frequency0==14000000&&frequency1==14500000&&sweep_points==101&&!U.have&&sim_cal_writes==writes);
+  slots[0]=(properties_t){._cal_frequency0=1500000,._cal_frequency1=31000000,._cal_status=sol,._cal_sweep_points=201,._frequency0=1500000,._frequency1=31000000,._sweep_points=201};
+  slots[0]._cal_data[0][0][0]=.25f;slots[0]._cal_data[2][100][1]=-.3f;slot_used[0]=true;
+  slots[1]=(properties_t){._cal_frequency0=45000000,._cal_frequency1=475000000,._cal_status=sol,._cal_sweep_points=201,._frequency0=45000000,._frequency1=475000000,._sweep_points=201,._reserved=DT_CAL_STARTER};
+  slot_used[1]=true;
+  load_properties(0);set_sweep_points(101);set_sweep_frequency(ST_START,14000000);set_sweep_frequency(ST_STOP,14500000);
+  dt_go(V_CAL_SETUP,0);dt_render();
+  expect("UX2 exact own preset green, starter and absent warned",M.items[0].value_good&&!M.items[0].value_warn&&!M.items[1].value_good&&M.items[1].value_warn&&M.items[2].value_warn);shot("ux2_cal_setup");
+  dt_cal_begin(1);expect("UX2 checkpoint identifies previous SOL",ux2_sol.slot==0);
+  cal_data[0][0][0]=.9f;cal_data[2][100][1]=.7f;U.cal_step=1;U.cal_done=1;U.have=true;
+  dt_back();expect("UX2 cancel reloads exact saved SOL, grid and clears stale result",dt_cal_ok()&&cal_frequency0==1500000&&frequency0==14000000&&frequency1==14500000&&sweep_points==101&&!memcmp(cal_data,slots[0]._cal_data,sizeof cal_data)&&!U.have&&sim_cal_writes==writes);
+  expect_view(V_CAL_SETUP,1);
+  dt_cal_begin(1);cal_data[0][0][0]=.5f;dt_render();keyl("BACK");expect("UX2 soft BACK restores saved SOL without write",dt_cal_ok()&&frequency0==14000000&&!memcmp(cal_data,slots[0]._cal_data,sizeof cal_data)&&sim_cal_writes==writes);
+  dt_cal_begin(1);slot_used[0]=false;dt_back();
+  expect("UX2 missing checkpoint slot fails closed",!dt_cal_ok()&&frequency0==14000000&&frequency1==14500000&&sim_cal_writes==writes);
+  slot_used[0]=true;load_properties(0);
+  dt_go(V_CAL_SETUP,1);dt_build_model();expect("UX2 selected preset banner follows STARTER",M.cal==2);
+  dt_go(V_CAL_SETUP,2);dt_build_model();expect("UX2 selected absent preset banner follows NO CAL",M.cal==0);
+  dt_band=0;dt_view_range(dt_band,&slots[4]._cal_frequency0,&slots[4]._cal_frequency1);
+  slots[4]._cal_status=sol;slots[4]._cal_sweep_points=201;slots[4]._reserved=0;slot_used[4]=true;
+  expect("UX2 custom calibration label reflects exact band",!strcmp(dt_band_cal_label(dt_band,4),"BAND ONLY"));slot_used[4]=false;
+  dt_band=0;dt_select_band(dt_band);dt_go(V_MENU,M_CHECK);U.have=true;dt_back();
+  expect("UX2 BACK reselects actual band and invalidates previous sweep",U.view==V_CHECK&&!U.have&&dt_cal_ok());
+  /* Check Tune: calibrated -> uncovered -> starter -> calibrated. */
+  dt_tune_reset();U.tune_f=14200000;dt_tune_apply();expect("UX2 Tune uses HF SOL",U.tune_cal==0&&dt_cal_ok());
+  U.tune_f=42000000;dt_tune_apply();expect("UX2 Tune uncovered point disables correction",U.tune_cal<0&&!dt_cal_ok());
+  dt_go(V_TUNE,0);U.tune_have=1;U.tune_swr=1.42f;U.tune_r=50;U.tune_x=0;dt_render();
+  expect("UX2 Tune NO CAL model",M.cal==0&&M.uncal&&!M.stars);
+  U.tune_f=146000000;dt_tune_apply();U.tune_have=1;U.tune_swr=1.42f;dt_render();expect("UX2 Tune STARTER model",M.cal==2&&!M.stars);
+  U.tune_f=14200000;dt_tune_apply();expect("UX2 Tune recovers valid correction",U.tune_cal==0&&dt_cal_ok());
+  /* Drive real renderer for a known 1.42 reading and open flag, across themes. */
+  bool verdict_ok=true,rough_ok=true,arena_ok=true;
+  for(int screen=0;screen<2;screen++)for(int theme=0;theme<DT_THEME_COUNT;theme++)for(int state=0;state<3;state++) {
+    memset(&M,0,sizeof M);M.screen=screen?DT_SCR_TUNE:DT_SCR_CHECK;M.title=screen?"TUNE":"ANTENNA CHECK";M.theme=theme;
+    M.cal=state;M.battery=83;M.uncal=state==0;M.flags=DTM_VALID;M.swr=M.t_swr=1.42f;M.r=M.t_r=50;M.target=M.f_dip=M.tune_f=14200000;M.tune_best=1.42f;M.stars=5;
+    M.tune_step=10000;M.f0=14000000;M.f1=14500000;M.keys[0]="MENU";M.keys[1]="CAL";
+    dt_screen_build(&M);
+    if(state==1) verdict_ok &= dt_gfx_test_text("GOOD",dt_themes[theme].good)&&dt_gfx_test_text("1.42",dt_themes[theme].strong);
+    else rough_ok &= !dt_gfx_test_text("GOOD",-1)&&!dt_gfx_test_text("OK",-1)&&!dt_gfx_test_text("HIGH",-1)&&!dt_gfx_test_text("ON TARGET",-1)&&dt_gfx_test_text(state==2?"STARTER":"NO CAL",-1)&&dt_gfx_test_text("1.42",dt_themes[theme].muted);
+    arena_ok &= !dt_gfx_overflow();
+    if(theme==0&&state==0){dt_gfx_render(0,DT_H,spi_buffer,SPI_BUFFER_SIZE,dt_flush);shot(screen?"ux2_tune_nocal":"ux2_antenna_nocal");}
+    if(theme==0&&state==2){dt_gfx_render(0,DT_H,spi_buffer,SPI_BUFFER_SIZE,dt_flush);shot(screen?"ux2_tune_starter":"ux2_antenna_starter");}
+    if(state!=1){M.flags|=DTM_OPEN;dt_screen_build(&M);rough_ok &= !dt_gfx_test_text("No load",-1)&&dt_gfx_test_text("---",dt_themes[theme].muted);arena_ok &= !dt_gfx_overflow();}
+  }
+  expect("UX2 real rendering retains calibrated GOOD across themes",verdict_ok);
+  expect("UX2 real rendering hides verdicts for rough and open flags across themes",rough_ok);
+  expect("UX2 all confidence renders fit graphics arena",arena_ok);
+  expect("UX2 no calibration Flash writes in added tests",sim_cal_writes==writes);
+  dt_go(V_MENU,0);
+}
+static void ux3_units_tests(void) {
+  unsigned writes=sim_cal_writes;
+  int saves=config_saves;
+  uint8_t flags=DT_CFG_FLAGS, theme=DT_CFG_THEME, band=DT_CFG_BAND;
+  DT_CFG_FLAGS |= DT_FLAG_METRES;
+  dt_go(V_MENU,M_ADV);dt_render();
+  expect("UX3 main label and rightmost exit",!strcmp(M.items[M_ADV].label,"RF Toolbox")&&dt_key_at(&M,DT_W-1)==0);shot("ux3_main");
+  row(M_ADV,DT_MENU_ROW_H);dt_render();expect("UX3 tool menu order and rightmost exit",!strcmp(M.title,"RF TOOLBOX")&&A_PC_LINK==A_COUNT-1&&A_S21<A_PC_LINK&&dt_key_at(&M,DT_W-1)==0);
+#ifdef DT_F1_TDR
+  expect("UX3 TDR beside other S11 tools",A_TDR==A_COAXT+1&&A_S21==A_TDR+1);
+#endif
+  shot("ux3_toolbox");
+  dt_go(V_SETTINGS,S_UNITS);dt_render();
+  expect("UX3 Settings global units row",M.n_items==7&&!strcmp(M.items[S_UNITS].label,"Units")&&!strcmp(M.items[S_UNITS].value,"Metric"));shot("ux3_settings_metric");
+  keyl("CHANGE");dt_build_model();expect("UX3 CHANGE writes existing flag once",!(DT_CFG_FLAGS&DT_FLAG_METRES)&&config_saves==saves+1&&!strcmp(M.items[S_UNITS].value,"Imperial")&&((DT_CFG_FLAGS^flags)&~DT_FLAG_METRES)==0&&DT_CFG_THEME==theme&&DT_CFG_BAND==band);shot("ux3_settings_imperial");
+  dt_go(V_CABLE,0); U.cab.flags=DT_CABLE_VALID;U.cab.delay=2*4.65f/(DT_C_MPS*.66f);U.cab_tbl[0]=.465f;DT_CFG_THEME&=15;DT_CFG_FLAGS&=~DT_FLAG_VF_CUSTOM;dt_render();
+  expect("UX3 Cable Check imperial main, no local units",M.cab_feet&&!strcmp(M.keys[2],"TABLE")&&!strcmp(M.keys[3],"MEASURE")&&!M.keys[4]&&dt_gfx_test_text("ft",-1));shot("ux3_cable_ft");
+  keyl("TABLE");expect("UX3 loss table imperial",U.view==V_CABLE_TBL&&strstr(M.items[0].value,"/100ft")!=NULL);keyl("BACK");expect_view(V_CABLE,0);
+  dt_go(V_COAXT,0);U.cx_step=0;U.cx_len10=0;U.cx_lstep=0;dt_render();jog(1);dt_build_model();
+  expect("UX3 imperial length step exactly 0.1 ft",U.cx_len10==3048&&!strcmp(M.cx_len,"0.1")&&fabsf(dt_cx_len_m()-.03048f)<1e-7f);
+  U.cx_len10=1524000;U.cx.delay=2*15.24f/(DT_C_MPS*.66f);dt_render();expect("UX3 50 ft physical length",!strcmp(M.cx_len,"50.0")&&fabsf(M.cx_vf-.66f)<1e-5f);
+  dt_go(V_SETTINGS,S_UNITS);dt_render();keyl("CHANGE");dt_go(V_COAXT,0);dt_render();
+  expect("UX3 converted physical length no quantization drift",U.cx_len10==1524000&&!strcmp(M.cx_len,"15.24")&&fabsf(M.cx_vf-.66f)<1e-5f);shot("ux3_coax_metric");
+  U.cx_step=3;dt_render();expect("UX3 result has AGAIN USE VF, no unit shortcut",!strcmp(M.keys[1],"AGAIN")&&!strcmp(M.keys[2],"USE VF")&&!M.keys[3]);keyl("AGAIN");expect("UX3 AGAIN returns length step",U.cx_step==0);
+  for(int i=0;i<20;i++){dt_go(V_SETTINGS,S_UNITS);dt_render();keyl("CHANGE");}
+  expect("UX3 repeated changes preserve physical length",U.cx_len10==1524000&&(DT_CFG_FLAGS&DT_FLAG_METRES));
+  dt_go(V_COAXT,0);U.cx_step=0;U.cx_lstep=0;dt_render();jog(1);expect("UX3 metric length step exactly 0.1 m",U.cx_len10==1534000);jog(-1);expect("UX3 inverse edit exact",U.cx_len10==1524000);
+  U.cx_len10=3048;dt_render();expect("UX3 short converted length not displayed as zero",!strcmp(M.cx_len,"0.030"));
+  dt_go(V_CABLE,0);dt_render();expect("UX3 Cable Check metric main",!M.cab_feet&&dt_gfx_test_text("m",-1));shot("ux3_cable_m");keyl("TABLE");expect("UX3 loss table metric",strstr(M.items[0].value,"/100m")!=NULL);
+  bool fit=true;
+  for(int t=0;t<DT_THEME_COUNT;t++) {
+    DT_CFG_THEME=(DT_CFG_THEME&0xf0)|t;
+    for(int m=0;m<2;m++) {
+      if(m) DT_CFG_FLAGS|=DT_FLAG_METRES; else DT_CFG_FLAGS&=~DT_FLAG_METRES;
+      dt_go(V_SETTINGS,S_UNITS);dt_render();fit &= !dt_gfx_overflow()&&dt_gfx_test_text(m?"Metric":"Imperial",-1);
+      dt_go(V_COAXT,0);U.cx_step=0;U.cx_len10=99990000;dt_render();
+      fit &= !dt_gfx_overflow()&&M.cx_len&&dt_text_width(&dt_font_huge,M.cx_len)+20+dt_text_width(&dt_font_big,M.cx_unit)<DT_W;
+      dt_go(V_CABLE,0);dt_render();fit &= !dt_gfx_overflow()&&dt_gfx_test_text(m?"m":"ft",-1);
+    }
+  }
+  expect("UX3 both units render in all five themes, maximum Coax length fits",fit);
+  U.help_from=V_SETTINGS;U.view=V_HELP;dt_render();expect("UX3 Settings help fits",!dt_gfx_overflow()&&!dt_help_clipped);
+  expect("UX3 unit changes save only once per explicit change",config_saves==saves+22);
+  expect("UX3 no SOL Flash writes",sim_cal_writes==writes);
+  DT_CFG_FLAGS=flags;DT_CFG_THEME=theme;DT_CFG_BAND=band;dt_go(V_MENU,0);
+}
 static int dt_sim_f1_nav(void) {
   dt_ui_start(); operation_requested=0;dt_ui_draw(REDRAW_ALL);
   expect_view(V_MENU,-1);
@@ -15,7 +120,7 @@ static int dt_sim_f1_nav(void) {
   expect("Original Advanced entries retained",!strcmp(M.items[A_SMITH].label,"Smith Chart")&&!strcmp(M.items[A_RX].label,"R + jX Chart")&&!strcmp(M.items[A_COAXT].label,"Coax Test"));
   expect("S21 and PC Link retained",!strcmp(M.items[A_S21].label,"Transmission S21")&&!strcmp(M.items[A_PC_LINK].label,"PC Link (USB)"));
 #ifdef DT_F1_TDR
-  expect("TDR Graph retained",!strcmp(M.items[A_TDR].label,"TDR Graph"));
+  expect("TDR Analyzer retained",!strcmp(M.items[A_TDR].label,"TDR Analyzer"));
 #endif
   shot("advanced");
   row(A_S21,DT_MENU_ROW_H);expect_view(V_S21_SETUP,0);
@@ -37,7 +142,12 @@ static int dt_sim_f1_nav(void) {
   dt_go(V_MENU,M_ADV);dt_ui_draw(REDRAW_ALL);push();expect_view(V_ADV,0);
   for(int i=0;i<A_S21;i++)jog(1);
   expect_view(V_ADV,A_S21);push();expect_view(V_S21_SETUP,0);
-  for(int i=0;i<7;i++)jog(1);expect_view(V_S21_SETUP,7);push();expect("filter chart by jog + push",U.view==V_S21_CHART&&T21.filter==1);
+  for (int i = 0; i < 7; i++) {
+    jog(1);
+  }
+  expect_view(V_S21_SETUP, 7);
+  push();
+  expect("filter chart by jog + push", U.view == V_S21_CHART && T21.filter == 1);
   long_push();expect_view(V_S21_SETUP,-1);
   expect("no RF calibration writes during navigation",flash_writes==0);
 #ifdef DT_F1_TDR
@@ -97,7 +207,15 @@ static int dt_sim_f1_nav(void) {
   expect("ULTRA experimental label",strstr(M.note,"Experimental")!=NULL);shot("tdr_ultra_5m");
   /* Test real zoom dispatch, saved spectrum, restored view and failure path. */
   cab_len=1.04;keyl("SCAN");for(int j=0;j<3&&TD.view!=TDR_ULTRA;j++)keyl("VIEW");
-  dt_build_model();expect("subsample peak estimate",fabs(M.r-1.04)<.003);shot("tdr_exp_full");
+  DT_CFG_FLAGS|=DT_FLAG_METRES;
+  dt_render();expect("subsample peak estimate",fabs(M.r-1.04)<.003);shot("tdr_exp_full");
+  float marker_si=M.r,res_si=M.x,range_si=M.cab_len; char label[32];
+  dt_cat(dt_fmt_fixed(label,M.r,M.flags?3:2)," m");expect("UX3 TDR metric marker text",dt_gfx_test_text(label,-1));
+  DT_CFG_FLAGS&=~DT_FLAG_METRES;dt_render();
+  dt_cat(dt_fmt_fixed(label,marker_si*3.28084f,M.flags?3:2)," ft");
+  expect("UX3 TDR imperial display only",M.cab_feet&&M.r==marker_si&&M.x==res_si&&M.cab_len==range_si&&dt_gfx_test_text(label,-1));
+  dt_cat(dt_fmt_fixed(label,range_si*3.28084f,2)," ft");expect("UX3 TDR imperial axis",dt_gfx_test_text(label,-1));shot("ux3_tdr_ft");
+  DT_CFG_FLAGS|=DT_FLAG_METRES;dt_render();shot("ux3_tdr_m");
   unsigned nzoom=sim_tdr_scans[2];T21.have=1;
   keyl("ZOOM");expect("zoom reacquires only selected band",TD.zn==201&&sim_tdr_scans[2]==nzoom+1&&TD.view==TDR_ULTRA&&!T21.have);
   expect("zoom restores active S11 properties",!memcmp(&current_props,&before,sizeof before));
@@ -105,6 +223,13 @@ static int dt_sim_f1_nav(void) {
   sim_sweep(); /* overwrite ordinary S11 buffer, not the cached zoom spectrum */
   keyl("ZOOM");dt_build_model();expect("zoom second span one nominal resolution, no RF",fabs(M.cab_len-M.swr-M.x)<.0001&&sim_tdr_scans[2]==nzoom+1&&fabs(M.r-1.04)<.002);
   shot("tdr_exp_zoom2");expect("zoom fits graphics arena",!dt_gfx_overflow());
+  float zl=M.swr,zh=M.cab_len;marker_si=M.r;res_si=M.x;
+  DT_CFG_FLAGS&=~DT_FLAG_METRES;dt_render();
+  dt_cat(dt_fmt_fixed(label,zl*3.28084f,3)," ft");bool left_ok=dt_gfx_test_text(label,-1);
+  dt_cat(dt_fmt_fixed(label,zh*3.28084f,3)," ft");bool right_ok=dt_gfx_test_text(label,-1);
+  char *rp=dt_cat(label,"VF ");rp=dt_fmt_fixed(rp,M.cab_vf,2);rp=dt_cat(rp,"   Res~ ");dt_cat(dt_fmt_fixed(rp,res_si*3.28084f,2)," ft");
+  expect("UX3 TDR zoom both axes and resolution converted, no RF",left_ok&&right_ok&&dt_gfx_test_text(label,-1)&&M.swr==zl&&M.cab_len==zh&&M.r==marker_si&&sim_tdr_scans[2]==nzoom+1);shot("ux3_tdr_zoom_ft");
+  DT_CFG_FLAGS|=DT_FLAG_METRES;dt_render();shot("ux3_tdr_zoom_m");
   jog(1);keyl("PEAK");dt_build_model();expect("peak resets marker in zoom",fabs(M.r-1.04)<.002);
   long_push();expect("back restores full snapshot without RF",!TD.zn&&TD.view==TDR_ULTRA&&sim_tdr_scans[2]==nzoom+1&&TD.curve[2].valid);
   sim_tdr_fail_band=4;keyl("ZOOM");expect("failed zoom retains prior curve and properties",!TD.zn&&TD.curve[2].valid&&!memcmp(&current_props,&before,sizeof before));sim_tdr_fail_band=0;
@@ -134,11 +259,13 @@ static int dt_sim_f1_nav(void) {
 #endif
   const uint8_t id[]={0,0x80,0};dt_fv2_set_lcd(id);dt_go(V_ABOUT,0);dt_build_model();
 #ifdef DT_F1_TDR
-  expect("About build identity",strstr(M.version,"V0.4.0-RC3")!=NULL);
+  expect("About build identity",strstr(M.version,"V0.4.0-RC4")!=NULL);
   dt_render();expect("About fits graphics arena",!dt_gfx_overflow());shot("about_rc3");
 #else
   expect("About build identity",strstr(M.version,"V0.4-RFa2d")!=NULL);
 #endif
+  ux2_confidence_tests();
+  ux3_units_tests();
   static const int compact_help[] = {V_MENU,V_ADV,V_S21_SETUP,V_S21_CHART
 #ifdef DT_F1_TDR
     ,V_TDR_SETUP,V_TDR_GRAPH

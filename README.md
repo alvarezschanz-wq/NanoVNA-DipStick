@@ -1,6 +1,6 @@
 # DipStick-F RF Toolbox
 
-**Extended firmware for the original NanoVNA-F (first generation)** · **v0.4.0-RC3**
+**Extended firmware for the original NanoVNA-F (first generation)** · **v0.4.0-RC4**
 
 **Independent community build, not an official DipStick release.** Maintained by Leonardo (LU1WBA); report RF Toolbox issues in [this fork](https://github.com/alvarezschanz-wq/NanoVNA-DipStick/issues), not upstream.
 
@@ -45,13 +45,13 @@ The [complete illustrated user manual](USER-MANUAL.md) includes step-by-step cal
 
 > **Only for the original NanoVNA-F v1 based on STM32F103VE, using the F1 build. Do not flash this image onto NanoVNA-F V2/V3, H or H4.** Other hardware targets in the inherited source tree are not part of this release's validation.
 
-RC3 adds sub-sample peak estimation and two levels of mathematical TDR zoom, based on hardware-tested exp3. Filter Check remains under **Advanced → Transmission S21 → Filter Check**. See [validation](VALIDATION.md) for the exact build status. A host-side calibration issue in Saver 0.6.8/0.7.3 is documented in [issue #866](https://github.com/NanoVNA-Saver/nanovna-saver/issues/866); no firmware change is required. Read the [known limitations](VALIDATION.md) and [installation instructions](BUILD.md) before updating the instrument.
+RC4 consolidates the maintainer-tested UX1, UX2 and UX3: lossless font packing, clearer SOL states, cancel recovery, global units and the RF Toolbox menu. RC3 TDR peak estimation and zoom are retained. Filter Check remains under **RF Toolbox → Transmission S21 → Filter Check**. See [validation](VALIDATION.md) and the [RC4 image record](verification/rc04/final-image.md) for the exact build status. A host-side calibration issue in Saver 0.6.8/0.7.3 is documented in [issue #866](https://github.com/NanoVNA-Saver/nanovna-saver/issues/866); no firmware change is required. Read the [known limitations](VALIDATION.md) and [installation instructions](BUILD.md) before updating the instrument.
 
 ## Getting started
 
 1. Read [BUILD.md](BUILD.md) for toolchain requirements and safe installation.
 2. Read [USER-MANUAL.md](USER-MANUAL.md) for calibration and operation.
-3. Report issues in this fork, if Issues are enabled, with hardware revision, firmware ID and a reproducible sequence. Do not attach private information or calibration dumps unnecessarily.
+3. Report issues in this fork, with hardware revision, firmware ID and a reproducible sequence. Do not attach private information or calibration dumps unnecessarily.
 
 ## Credits and license
 

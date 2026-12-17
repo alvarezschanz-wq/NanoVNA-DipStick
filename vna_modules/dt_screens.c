@@ -367,6 +367,12 @@ static int graph_y(float swr) {
   return G_Y + G_H - (int)((swr - 1.0f) * G_H / 3.0f);
 }
 
+/* F1: a starter or missing SOL must never produce an antenna verdict. */
+#ifdef DT_F1
+#define DT_ROUGH(m) ((m)->uncal || (m)->cal!=1)
+#else
+#define DT_ROUGH(m) 0
+#endif
 static void build_check(const dt_model_t *m) {
   char b1[24], b2[24];
   // Hero row: big SWR
@@ -375,22 +381,24 @@ static void build_check(const dt_model_t *m) {
   dt_text(18, y + 8, &dt_font_small, T->muted, DT_LEFT, "SWR AT TARGET");
   if (!(m->flags & DTM_VALID)) {
     dt_text(18, y + 40, &dt_font_big, T->muted, DT_LEFT, "Sweeping...");
-  } else if (m->flags & DTM_OPEN) {
+  } else if ((m->flags & DTM_OPEN) && !DT_ROUGH(m)) {
     dt_text(18, y + 26, &dt_font_title, T->warn, DT_LEFT, "No load");
     dt_text(18, y + 64, &dt_font_body, T->para, DT_LEFT, "Check coax and connector");
   } else {
     float ts = m->t_swr;                             // the big number: SWR where you'll operate
-    if (ts < 9.995f) dt_fmt_fixed(b1, ts, 2); else strcpy(b1, "HI");
-    dt_text(14, y + 4, &dt_font_huge, T->strong, DT_LEFT, dt_strdup(b1));
+    if (DT_ROUGH(m) && (m->flags & DTM_OPEN)) strcpy(b1,"---");
+    else if (ts < 9.995f) dt_fmt_fixed(b1, ts, 2); else strcpy(b1, "HI");
+    dt_text(14, y + 4, &dt_font_huge, DT_ROUGH(m)?T->muted:T->strong, DT_LEFT, dt_strdup(b1));
     const char *tag; dt_color_t tc;
-    if (m->flags & DTM_FLAT)   { tag = "FLAT"; tc = T->warn; }
+    if (DT_ROUGH(m)) { tag=m->cal==2?"STARTER":"NO CAL"; tc=T->warn; }
+    else if (m->flags & DTM_FLAT)   { tag = "FLAT"; tc = T->warn; }
     else if (ts <= 1.5f)       { tag = "GOOD"; tc = T->good; }
     else if (ts <= 2.0f)       { tag = "OK";   tc = T->text; }
     else                       { tag = "HIGH"; tc = T->warn; }
     dt_text(DT_W - 14, y + 26, &dt_font_big, tc, DT_RIGHT, tag);
-    dt_text(DT_W - 14, y + 56, &dt_font_small, T->muted, DT_RIGHT, m->ref_label ? m->ref_label :
+    dt_text(DT_W - 14, y + 56, &dt_font_small, T->muted, DT_RIGHT, DT_ROUGH(m)?"rough reading":m->ref_label ? m->ref_label :
             ts <= 1.5f ? "under 1.5 : 1" : ts <= 2.0f ? "under 2 : 1" : "over 2 : 1");
-    if (m->stars && !(m->flags & DTM_FLAT)) rating(DT_W - 14, y + 75, 14, m->stars);
+    if (!DT_ROUGH(m) && m->stars && !(m->flags & DTM_FLAT)) rating(DT_W - 14, y + 75, 14, m->stars);
   }
   y += h;
   // Detail rows
@@ -436,7 +444,10 @@ static void build_check(const dt_model_t *m) {
   row_at(y, DT_CHECK_MODE_H, 32, "MODE (TAP OR PUSH)", m->mode ? m->mode : "-", T->accent_text); y += DT_CHECK_MODE_H;
   // Action row: trim hint
   int ah = 41;
-  if (m->uncal) {
+  if (DT_ROUGH(m) && m->cal==2) {
+    dt_text(18,y+5,&dt_font_bodyb,T->warn,DT_LEFT,"STARTER: ROUGH");
+    dt_text(18,y+22,&dt_font_small,T->muted,DT_LEFT,"Calibrate with your kit.");
+  } else if (m->uncal) {
     dt_text(18, y + 5, &dt_font_bodyb, T->warn, DT_LEFT, "NOT CALIBRATED");
     dt_text(18, y + 22, &dt_font_small, T->muted, DT_LEFT, "Readings are rough. Press CAL to calibrate.");
   } else if (ok && !(m->flags & DTM_FLAT)) {
@@ -523,19 +534,20 @@ static void build_tune(const dt_model_t *m) {
   highlight(y, h, T->accent);
   dt_text(18, y + 8, &dt_font_small, T->muted, DT_LEFT, "SWR");
   if (!(m->flags & DTM_VALID)) dt_text(18, y + 40, &dt_font_big, T->muted, DT_LEFT, "Measuring...");
-  else if (m->flags & DTM_OPEN) {
+  else if ((m->flags & DTM_OPEN) && !DT_ROUGH(m)) {
     dt_text(18, y + 26, &dt_font_title, T->warn, DT_LEFT, "No load");
     dt_text(18, y + 64, &dt_font_body, T->para, DT_LEFT, "Check coax and connector");
   } else {
-    if (m->swr < 9.995f) dt_fmt_fixed(b1, m->swr, 2); else strcpy(b1, "HI");
-    dt_text(14, y + 4, &dt_font_huge, T->strong, DT_LEFT, dt_strdup(b1));
-    const char *tag = m->swr <= 1.5f ? "GOOD" : m->swr <= 2.0f ? "OK" : "HIGH";
-    dt_text(DT_W - 14, y + 26, &dt_font_big, m->swr <= 1.5f ? T->good : m->swr <= 2.0f ? T->text : T->warn, DT_RIGHT, tag);
-    if (m->tune_best > 0.0f && m->tune_best < 9.995f) {
+    if (DT_ROUGH(m) && (m->flags & DTM_OPEN)) strcpy(b1,"---");
+    else if (m->swr < 9.995f) dt_fmt_fixed(b1, m->swr, 2); else strcpy(b1, "HI");
+    dt_text(14, y + 4, &dt_font_huge, DT_ROUGH(m)?T->muted:T->strong, DT_LEFT, dt_strdup(b1));
+    const char *tag = DT_ROUGH(m)?(m->cal==2?"STARTER":"NO CAL"):m->swr <= 1.5f ? "GOOD" : m->swr <= 2.0f ? "OK" : "HIGH";
+    dt_text(DT_W - 14, y + 26, &dt_font_big, DT_ROUGH(m)?T->warn:m->swr <= 1.5f ? T->good : m->swr <= 2.0f ? T->text : T->warn, DT_RIGHT, tag);
+    if (!DT_ROUGH(m) && m->tune_best > 0.0f && m->tune_best < 9.995f) {
       char *p = cat(b1, "best "); dt_fmt_fixed(p, m->tune_best, 2);
       dt_text(DT_W - 14, y + 56, &dt_font_small, T->muted, DT_RIGHT, dt_strdup(b1));
     }
-    if (m->stars) rating(DT_W - 14, y + 75, 14, m->stars);
+    if (!DT_ROUGH(m) && m->stars) rating(DT_W - 14, y + 75, 14, m->stars);
   }
   y += h;
   // Detail rows
@@ -586,8 +598,8 @@ static void build_tune(const dt_model_t *m) {
   dt_rect(x0, y, w, bh, T->panel);
   if (ok) {
     int xe = meter_x(m->swr, x0, w);
-    dt_rect(x0, y, xe - x0 + 1, bh, m->swr <= 1.5f ? T->good : m->swr <= 2.0f ? T->accent : T->warn);
-    if (m->tune_best > 0.0f) dt_vline(meter_x(m->tune_best, x0, w), y - 4, bh + 8, 2, T->strong);
+    dt_rect(x0, y, xe - x0 + 1, bh, DT_ROUGH(m)?T->muted:m->swr <= 1.5f ? T->good : m->swr <= 2.0f ? T->accent : T->warn);
+    if (!DT_ROUGH(m) && m->tune_best > 0.0f) dt_vline(meter_x(m->tune_best, x0, w), y - 4, bh + 8, 2, T->strong);
   }
   static const float ticks[] = {1.0f, 1.5f, 2.0f, 3.0f};
   static const char *const tick_txt[] = {"1", "1.5", "2", "3+"};
@@ -597,7 +609,10 @@ static void build_tune(const dt_model_t *m) {
     dt_text(tx, y + bh + 7, &dt_font_small, T->muted, i == 0 ? DT_LEFT : i == 3 ? DT_RIGHT : DT_CENTER, tick_txt[i]);
   }
   y += bh + 30;
-  if (m->uncal) {
+  if (DT_ROUGH(m) && m->cal==2) {
+    dt_text(18,y,&dt_font_bodyb,T->warn,DT_LEFT,"STARTER: ROUGH");
+    dt_text(18,y+18,&dt_font_small,T->muted,DT_LEFT,"Calibrate with your kit.");
+  } else if (m->uncal) {
     dt_text(18, y, &dt_font_bodyb, T->warn, DT_LEFT, "NOT CALIBRATED HERE");
     dt_text(18, y + 18, &dt_font_small, T->muted, DT_LEFT, "No calibration covers this frequency.");
   } else
@@ -1088,13 +1103,15 @@ static void build_s21_chart(const dt_model_t *m) {
 #ifdef DT_F1_TDR
 static void build_tdr_chart(const dt_model_t *m) {
   char b[32]; int y=DT_STATUS_H;
+  const float scale=m->cab_feet?3.28084f:1.0f;
+  const char *unit=m->cab_feet?" ft":" m";
   highlight(y,90,T->accent);
   dt_text(18,y+6,&dt_font_small,T->muted,DT_LEFT,m->flags&1?"DISTANCE~":"DISTANCE");
   dt_text(DT_W-14,y+6,&dt_font_small,T->muted,DT_RIGHT,"IMPULSE dB");
   if(m->chart_n>=2){
-    cat(dt_fmt_fixed(b,m->r,m->flags?3:2)," m");dt_text(18,y+22,&dt_font_title,T->strong,DT_LEFT,dt_strdup(b));
+    cat(dt_fmt_fixed(b,m->r*scale,m->flags?3:2),unit);dt_text(18,y+22,&dt_font_title,T->strong,DT_LEFT,dt_strdup(b));
     dt_fmt_fixed(b,m->cb[0],1);dt_text(DT_W-14,y+22,&dt_font_title,T->accent_text,DT_RIGHT,dt_strdup(b));
-    char *p=cat(b,"VF ");p=dt_fmt_fixed(p,m->cab_vf,2);p=cat(p,"   Res~ ");cat(dt_fmt_fixed(p,m->x,2)," m");
+    char *p=cat(b,"VF ");p=dt_fmt_fixed(p,m->cab_vf,2);p=cat(p,"   Res~ ");cat(dt_fmt_fixed(p,m->x*scale,2),unit);
     dt_text(18,y+62,&dt_font_body,T->text,DT_LEFT,dt_strdup(b));
   }else dt_text(18,y+30,&dt_font_body,T->para,DT_LEFT,"No TDR result");
   dt_frame(DT_CHART_PX,DT_CHART_PY,DT_CHART_PW,DT_CHART_PH,1,T->border);
@@ -1112,8 +1129,8 @@ static void build_tdr_chart(const dt_model_t *m) {
     dt_fmt_fixed(b,top-(top-bottom)*j/4,m->flags&2?1:0);dt_text(DT_CHART_PX+4,yy+(j==4?-15:2),&dt_font_small,T->muted,DT_LEFT,dt_strdup(b));
   }
   int yy=DT_CHART_PY+DT_CHART_PH+4;
-  cat(dt_fmt_fixed(b,m->swr,m->flags&2?3:0)," m");dt_text(DT_CHART_PX,yy,&dt_font_small,T->muted,DT_LEFT,dt_strdup(b));
-  cat(dt_fmt_fixed(b,m->cab_len,m->flags&2?3:2)," m");dt_text(DT_CHART_PX+DT_CHART_PW,yy,&dt_font_small,T->muted,DT_RIGHT,dt_strdup(b));
+  cat(dt_fmt_fixed(b,m->swr*scale,m->flags&2?3:0),unit);dt_text(DT_CHART_PX,yy,&dt_font_small,T->muted,DT_LEFT,dt_strdup(b));
+  cat(dt_fmt_fixed(b,m->cab_len*scale,m->flags&2?3:2),unit);dt_text(DT_CHART_PX+DT_CHART_PW,yy,&dt_font_small,T->muted,DT_RIGHT,dt_strdup(b));
   if(m->chart_n>=2){
     for(int i=0;i<m->chart_n;i++){
       dt_pts[2*i]=chart_x(m,i);
@@ -1290,7 +1307,7 @@ static void build_cable(const dt_model_t *m) {
   if(m->chart==DT_CHART_TDR) {
     int y=DT_STATUS_H;
     highlight(y,DT_CABLE_LEN_H,T->accent);
-    dt_text(18,y+8,&dt_font_small,T->muted,DT_LEFT,"AUTO RANGE");
+    dt_text(18,y+8,&dt_font_small,T->muted,DT_LEFT,m->cab_feet?"AUTO RANGE / ft":"AUTO RANGE / m");
     dt_text(18,y+34,&dt_font_big,T->accent_text,DT_LEFT,"TDR / PORT 1");
     if(m->coax_open) {build_coax_sheet(m);soft_keys(m);return;}
     y+=DT_CABLE_LEN_H;

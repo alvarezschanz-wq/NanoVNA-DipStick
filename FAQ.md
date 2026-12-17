@@ -1,4 +1,6 @@
-# DipStick FAQ
+# DipStick FAQ (upstream reference)
+
+> Historical upstream documentation for other NanoVNA targets. RF Toolbox RC4 supports only original NanoVNA-F v1. For this fork use the [RF Toolbox README](README.md), [manual](USER-MANUAL.md) and [build guide](BUILD.md). Upstream release names and installation instructions below do not apply to RF Toolbox.
 
 The questions that come up most in the YouTube comments and in Issues. The
 manuals go deeper: [H4](doc/DipStick-User-Manual.pdf),

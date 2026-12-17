@@ -599,7 +599,13 @@ void dt_tune_reset(void) { dt_tune_slot = -2; }
 // Returns the slot in use, or -1 if no calibration covers f.
 int dt_tune_set(freq_t f) {
   int slot = dt_find_cal_slot(f, f);
+  #ifdef DT_F1
+  if (slot >= 0 && (slot != dt_tune_slot || !(cal_status & CALSTAT_APPLY)) && load_properties(slot)!=0) slot=-1;
+  /* Do not apply extrapolated terms from a previous Tune frequency. */
+  if (slot < 0) cal_status &= ~CALSTAT_APPLY;
+#else
   if (slot >= 0 && slot != dt_tune_slot) load_properties(slot);
+#endif
   dt_tune_slot = slot;
   set_sweep_points(SWEEP_POINTS_MIN);
   set_sweep_frequency(ST_CW, f);

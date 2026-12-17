@@ -58,6 +58,14 @@ void dt_gfx_begin(dt_color_t background) {
 
 int dt_gfx_prim_count(void) { return n_prims; }
 int dt_gfx_overflow(void)   { return overflow; }
+#ifdef DT_F1_NAV_TEST
+/* Host-only assertion helper: inspect the actual generated text primitives. */
+int dt_gfx_test_text(const char *s,int color) {
+  for(int i=0;i<n_prims;i++)
+    if(prims[i].type==P_TEXT && (color<0 || prims[i].c==color) && !strcmp(prims[i].u.t.s,s)) return 1;
+  return 0;
+}
+#endif
 
 const char *dt_strdup(const char *s) {
   int len = strlen(s) + 1;

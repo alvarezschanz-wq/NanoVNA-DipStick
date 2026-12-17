@@ -1,6 +1,8 @@
-# Validation and known limitations — v0.4.0-RC3
+# Validation and known limitations — RC4
 
-This is a functional release candidate, not a certified metrology instrument. RC1 hardware testing was performed by the maintainer on his original NanoVNA-F. See the detailed Spanish [RC validation record](VALIDACION-V0.4.0-RC1.md) and [native regression logs](verification/rc04/native-tests.log).
+**RC4 integrates UX1–UX3, all maintainer-tested.** The exact RC4 image must separately pass the build and physical release gate: [RC4 final image](verification/rc04/final-image.md). Historical RC3 remains available for rollback.
+
+This is a functional release candidate, not a certified metrology instrument. RC1 hardware testing was performed by the maintainer on his original NanoVNA-F. See the detailed Spanish [RC validation record](verification/rc01/hardware.es.md) and [RC4 native regression logs](verification/rc04/ux-integration-native.log).
 
 | Evidence | Status |
 |---|---|
@@ -9,7 +11,7 @@ This is a functional release candidate, not a certified metrology instrument. RC
 | HPF and BRF math, USB protocol, TDR math, UI/navigation | Native simulations/tests; physical HPF/BRF validation not established |
 | Wideband TDR | Functional confirmation reported; no quantitative accuracy/dynamic range characterization |
 | RC firmware source identity | Publication integrity manifest and automated tests included |
-| ARM build | RC1 reference hardware build: 162344-byte BIN; no independent ARM rebuild or tested binary hash in this source package |
+| ARM build | RC3 exact [image record](verification/rc03/final-image.md); UX1–UX3 [maintainer builds](verification/rc04/ux-baseline.md); exact RC4 build and physical checks: [release record](verification/rc04/final-image.md) |
 
 RC1 memory reference: text 162204 B, data 140 B, bss 58456 B, `_ebss=0x2000e4e8`, `_estack=0x20010000`. 1496 B flash headroom, 6936 B stack space, 792 B above the 6144 B minimum. Actual maximum stack usage has not been measured.
 
@@ -36,3 +38,7 @@ RC3 changes only version identity and About/credits in the functional firmware r
 ### Independent RC1 validation and Saver compatibility
 
 N2EME reported successful standalone S21 THROUGH and nominal 10 dB attenuator measurements on another original NanoVNA-F. Saver 0.6.8 and 0.7.3 erroneously treat valid complex zero calibration readings as missing ([issue #866](https://github.com/NanoVNA-Saver/nanovna-saver/issues/866)). On RC1 in RAW with a locally patched Saver 0.7.3, a fresh six-standard 1–500 MHz calibration (101 points) yielded THROUGH extrema −0.062/+0.017 dB; a nominal 10 dB attenuator read −10.000 dB at 1 MHz and −10.246 dB at 500 MHz ([Windows/USB update](https://github.com/NanoVNA-Saver/nanovna-saver/issues/866#issuecomment-7754958490)). These are reporter-supplied functional results, not traceable accuracy specifications. Upstream acceptance and wider testing were pending at the time of the report. No firmware fix or replacement of genuine zeros is appropriate.
+
+## RC4: UI & UX Refinement
+
+Maintainer reports all three UX checklists passed; see [UX1](verification/ux1/README.md), [UX2](verification/ux2/hardware-maintainer.md), [UX3](verification/ux3/hardware-maintainer.md) and [integration record](verification/rc04/ux-baseline.md). RC4 changes version identity relative to UX3; a formatting-only change to the TDR key dispatcher and a simulator test removes misleading-indentation warnings without changing the control flow. No exact UX3 image hash supplied; the RC4 binary and its own hardware validation are recorded separately. No new metrological claims.

@@ -138,6 +138,7 @@ static void dt_tdr_model(void) {
   M.screen=DT_SCR_CHART; M.title=TD.zn?"TDR ZOOM":b==TDR_HF?"TDR OVERVIEW":b==TDR_VHF?"TDR DETAIL":"TDR ULTRA"; M.chart=DT_CHART_TDR;
   bool more=dt_tdr_next()!=b;
   M.note=TD.msg?TD.msg:TD.zn?(b==TDR_HF?"HF zoom | alias possible":b==TDR_VHF?"VHF zoom | alias possible":"ULTRA zoom | alias possible"):b==TDR_ULTRA?"Experimental | alias possible":(!more?"One band only | alias possible":"Hann | alias possible");
+  M.cab_feet=!(DT_CFG_FLAGS & DT_FLAG_METRES);
   M.cab_vf=TD.vf; M.cab_len=TD.curve[b].range; M.x=TD.curve[b].resolution;
   if (TD.curve[b].valid) {
     M.chart_n=TDR_BINS; M.mk=TD.curve[b].mk;

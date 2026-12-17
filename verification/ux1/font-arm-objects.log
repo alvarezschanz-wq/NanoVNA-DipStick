@@ -1,0 +1,6 @@
+clang version 17.0.0 (https://github.com/swiftlang/llvm-project.git 10999b6d034fe318f3d56c83bddb6572593a8bb0)
+   text	   data	    bss	    dec	    hex	filename
+  58768	      0	      0	  58768	   e590	/tmp/ux1-raw-arm.o
+  53624	      0	      0	  53624	   d178	/tmp/ux1-pack-arm.o
+00000000 00003b9b r dt_font_big_b
+00000000 00002783 r dt_font_big_b

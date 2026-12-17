@@ -1,6 +1,6 @@
 # DipStick-F RF Toolbox — Manual de usuario
 
-**Firmware v0.4.0-RC3 · NanoVNA-F original (primera generación, STM32F103VE)**
+**Firmware v0.4.0-RC4 · NanoVNA-F original (primera generación, STM32F103VE)**
 
 Compilación independiente de LU1WBA. Reportar problemas en [RF Toolbox](https://github.com/alvarezschanz-wq/NanoVNA-DipStick/issues).
 
@@ -45,17 +45,19 @@ Utilizar estándares de calibración de 50 Ω y adaptadores adecuados. Desconect
 | Ganancia/pérdida y fase de una red pasiva de dos puertos | Transmission S21 |
 | Análisis de respuesta en frecuencia en computadora | PC Link (USB) |
 | Corte, ancho de banda, rechazo o forma de filtro | Filter Check |
-| Localización de reflexiones en coaxiales | TDR Graph |
+| Localización de reflexiones en coaxiales | TDR Analyzer |
 
-<img src="doc/rf-toolbox/manual/about-rc3.png" width="220" alt="RC3 About (simulator)">
+<img src="doc/rf-toolbox/manual/about-rc4.png" width="220" alt="RC4 About (simulator)">
+
+Los ejemplos de distancia en metros presuponen Settings → Units = Metric. Las pantallas de medición sin cambios conservan ilustraciones anteriores del simulador; las nuevas pantallas de menús, unidades y estados SOL se generan con RC4.
 
 ## 2. Controles y navegación
 
-La interfaz combina menús y herramientas de medición a pantalla completa. Desde el menú principal, abrir **Advanced** para acceder a Transmission S21, PC Link y TDR Graph; Filter Check se encuentra dentro de Transmission S21. Cada pantalla dispone de sus propias teclas virtuales en el borde inferior. Leer siempre la etiqueta, porque su ubicación y acción pueden variar según el contexto.
+La interfaz combina menús y herramientas de medición a pantalla completa. Desde el menú principal, abrir **RF Toolbox** para acceder a Transmission S21, PC Link y TDR Analyzer; Filter Check se encuentra dentro de Transmission S21. Cada pantalla dispone de sus propias teclas virtuales en el borde inferior. Leer siempre la etiqueta, porque su ubicación y acción pueden variar según el contexto.
 
-| Menú principal | Menú Advanced |
+| Menú principal | Menú RF Toolbox |
 |:---:|:---:|
-| <img src="doc/rf-toolbox/manual/main-menu.png" width="240" alt="Menú principal simulado"> | <img src="doc/rf-toolbox/manual/advanced.png" width="240" alt="Menú Advanced simulado"> |
+| <img src="doc/rf-toolbox/manual/main-menu-rc4.png" width="240" alt="Menú principal simulado"> | <img src="doc/rf-toolbox/manual/rf-toolbox-rc4.png" width="240" alt="Menú RF Toolbox simulado"> |
 
 | Acción | Pantalla táctil | Mandos físicos |
 |---|---|---|
@@ -69,6 +71,20 @@ La interfaz combina menús y herramientas de medición a pantalla completa. Desd
 El sentido de los mandos físicos depende de la orientación de pantalla y de **Settings → Jog direction**. La entrada de frecuencias utiliza teclado táctil; la pulsación corta central acepta el número ingresado en MHz. PC Link es una pantalla modal especial: se sale con el botón físico central, no mediante la navegación táctil normal. En calibraciones o adquisiciones TDR sincrónicas, dejar finalizar la operación en curso.
 
 La barra superior informa batería y estado de calibración. `CAL OK` indica que existe una calibración adecuada para el contexto actual; no garantiza exactitud. `NO CAL` / `RAW` indica que la corrección correspondiente no está disponible o está desactivada. S11, S21 y TDR tienen criterios diferentes.
+
+### 2.1 Unidades y navegación coherentes
+
+En **Settings → Units → CHANGE**, seleccionar Metric (m) o Imperial (ft). La preferencia se conserva al apagar. Cable Check, Coax Test, tabla de pérdidas (dB/100 m o dB/100 ft) y TDR utilizan esta preferencia. No hay selectores M/FT locales. Cable Check conserva una equivalencia secundaria. Coax Test conserva la longitud física al convertir; STEP sigue la unidad elegida (máximo físico 999,9 m). No se necesita recalibrar al cambiar unidades. Los cálculos TDR siguen en SI. La salida BACK/MENU está a la derecha; PC Link se cierra con el botón físico central.
+
+| Settings — Metric | Settings — Imperial | TDR en pies |
+|:---:|:---:|:---:|
+| <img src="doc/rf-toolbox/manual/settings-metric-rc4.png" width="210" alt="Metric"> | <img src="doc/rf-toolbox/manual/settings-imperial-rc4.png" width="210" alt="Imperial"> | <img src="doc/rf-toolbox/manual/tdr-ft-rc4.png" width="210" alt="TDR en pies"> |
+
+En Antenna Check y Tune Mode, STARTER y NO CAL indican lecturas orientativas en gris, sin GOOD/OK/HIGH, estrellas ni recomendaciones de ajuste. Tune Mode desactiva corrección si no existe SOL que cubra la frecuencia y la recupera al volver a una cubierta. En Calibrate, la cabecera sigue el preset seleccionado y los colores indican disponibilidad de SOL guardada. BAND ONLY identifica la calibración específica de banda. Cancelar una SOL con BACK recupera la grilla y la SOL guardada coincidente anterior sin escribir Flash; si no puede recuperarla, deja la corrección desactivada. No se modifica la asignación de slots.
+
+| NO CAL | STARTER | Calibrate |
+|:---:|:---:|:---:|
+| <img src="doc/rf-toolbox/manual/antenna-nocal-rc4.png" width="210" alt="NO CAL"> | <img src="doc/rf-toolbox/manual/antenna-starter-rc4.png" width="210" alt="STARTER"> | <img src="doc/rf-toolbox/manual/sol-presets-rc4.png" width="210" alt="Estados SOL"> |
 
 ## 3. Calibración y almacenamiento
 
@@ -100,7 +116,7 @@ Abrir **Main Menu → Calibrate**. Seleccionar un preset y pulsar `START` para c
 
 | Selección de preset SOL | Primer paso SOL |
 |:---:|:---:|
-| <img src="doc/rf-toolbox/manual/sol-presets.png" width="240" alt="Presets SOL simulados"> | <img src="doc/rf-toolbox/manual/sol-open.png" width="240" alt="Calibración OPEN simulada"> |
+| <img src="doc/rf-toolbox/manual/sol-presets-rc4.png" width="240" alt="Presets SOL simulados"> | <img src="doc/rf-toolbox/manual/sol-open.png" width="240" alt="Calibración OPEN simulada"> |
 
 ### 3.3 Realizar una calibración SOL
 
@@ -123,7 +139,7 @@ Conexión: `PORT 1 ── DUT ── PORT 2`. Emplear un THRU de referencia cort
 
 ### 4.2 Configurar el barrido
 
-Desde **Main Menu → Advanced → Transmission S21**, abrir `S21 SETUP`.
+Desde **Main Menu → RF Toolbox → Transmission S21**, abrir `S21 SETUP`.
 
 | Configuración | Teclado de frecuencia |
 |:---:|:---:|
@@ -185,11 +201,11 @@ PC Link entrega temporalmente a la computadora el control de las frecuencias y a
 <img src="doc/rf-toolbox/manual/pc-link.png" width="240" alt="Pantalla PC Link simulada">
 
 1. Si se utilizará la corrección del instrumento, seleccionar antes el slot S21 y comprobar que la SOL deseada esté activa. Para el uso habitual con Saver, dejar la corrección a cargo de la PC.
-2. Abrir **Advanced → PC Link (USB)**. Conectar un cable USB **de datos** a la computadora. La pantalla muestra instrucciones de conexión y salida; se suspende la interfaz local normal.
+2. Abrir **RF Toolbox → PC Link (USB)**. Conectar un cable USB **de datos** a la computadora. La pantalla muestra instrucciones de conexión y salida; se suspende la interfaz local normal.
 3. Abrir NanoVNA Saver, seleccionar el nuevo puerto serie (COM en Windows; habitualmente CDC ACM en Linux) y conectar. Se verificó funcionalmente Saver 0.7.3; otras versiones pueden diferir.
 4. Ingresar Start/Stop en Saver dentro de 50 kHz–1300 MHz. Comenzar con un barrido único. El equipo admite 2–201 puntos por segmento; Saver puede combinar varios segmentos (se ensayaron 10 y 20). Más segmentos incrementan el tiempo de adquisición.
 5. Para medir calibrado, utilizar el procedimiento de calibración de Saver con los estándares y planos de referencia adecuados, siguiendo la documentación de su propia interfaz. Elegir las gráficas S11 y/o S21 y guardar/exportar según las prestaciones de Saver. Recalibrar si el cambio de rango o conexiones lo requiere.
-6. Para medir continuamente utilizar la opción de barrido continuo de Saver. Detener la adquisición antes de desconectar. Desconectar desde Saver, retirar el USB y pulsar el **botón físico central** para retornar a Advanced. Retirar el cable por sí solo no abandona la pantalla modal. En operación normal no hace falta reiniciar.
+6. Para medir continuamente utilizar la opción de barrido continuo de Saver. Detener la adquisición antes de desconectar. Desconectar desde Saver, retirar el USB y pulsar el **botón físico central** para retornar a RF Toolbox. Retirar el cable por sí solo no abandona la pantalla modal. En operación normal no hace falta reiniciar.
 
 ### 5.2 Elegir una única estrategia de corrección
 
@@ -229,7 +245,7 @@ data 1
 
 ### 6.1 Finalidad y configuración
 
-Filter Check analiza la magnitud de transmisión directa medida y obtiene características del filtro sin cálculos manuales con marcadores. Utiliza la configuración y calibración S21, no la SOL S11. Abrir **Advanced → Transmission S21** para acceder a S21 SETUP. Seleccionar `Filter type` y luego abrir `Filter Check` desde esa pantalla.
+Filter Check analiza la magnitud de transmisión directa medida y obtiene características del filtro sin cálculos manuales con marcadores. Utiliza la configuración y calibración S21, no la SOL S11. Abrir **RF Toolbox → Transmission S21** para acceder a S21 SETUP. Seleccionar `Filter type` y luego abrir `Filter Check` desde esa pantalla.
 
 <img src="doc/rf-toolbox/manual/filter-setup.png" width="240" alt="Configuración Filter Check simulada en AUTO">
 
@@ -300,13 +316,13 @@ En LPF/HPF/BPF el analizador toma como referencia el mayor S21 observado; en BRF
 
 La reflectometría gráfica en el dominio del tiempo transforma muestras uniformes de S11 complejo en una respuesta de magnitud impulsional pasabanda en función de la distancia. Permite localizar discontinuidades reflectantes, como conectores, cambios de impedancia, circuitos abiertos y cortocircuitos. No es un TDR de escalón que muestre directamente impedancia en función de distancia, ni diferencia abierto y corto mediante magnitud solamente.
 
-El eje horizontal indica distancia a lo largo del cable en metros, calculada a partir del retardo de ida y vuelta: `distancia = c × VF × retardo / 2`. VF es el factor de velocidad del cable, una fracción de la velocidad de la luz. Un VF incorrecto escala proporcionalmente la distancia. El eje vertical indica magnitud impulsional normalizada en dB, no ROE ni impedancia local.
+El eje horizontal indica distancia a lo largo del cable en metros o pies, calculada a partir del retardo de ida y vuelta: `distancia = c × VF × retardo / 2`. VF es el factor de velocidad del cable, una fracción de la velocidad de la luz. Un VF incorrecto escala proporcionalmente la distancia. El eje vertical indica magnitud impulsional normalizada en dB, no ROE ni impedancia local.
 
 ### 7.2 Preparar el equipo y el cable
 
 1. Guardar SOL del usuario para **HF all bands** y **VHF / UHF** (sección 3). TDR no interpola calibraciones ni utiliza registros starter. Se necesita al menos una grilla guardada compatible; dos permiten una comprobación cruzada.
 2. Desconectar el cable de los equipos energizados en ambos extremos. Conectar el extremo cercano a PORT 1 en el plano calibrado. Dejar el extremo lejano en una condición conocida si se mide un cable de referencia; una carga adaptada puede producir una reflexión final poco visible.
-3. Abrir **Advanced → TDR Graph**. La pantalla de configuración se titula `TDR CHECK`. Leer `HF OK`, `VHF OK`, `ULTRA OK` o el estado de ausencia/opcional; indican disponibilidad de calibraciones, no el estado del cable.
+3. Abrir **RF Toolbox → TDR Analyzer**. La pantalla de configuración se titula `TDR CHECK`. Leer `HF OK`, `VHF OK`, `ULTRA OK` o el estado de ausencia/opcional; indican disponibilidad de calibraciones, no el estado del cable.
 
 | TDR CHECK | Selector de coaxial | Teclado VF personalizado |
 |:---:|:---:|:---:|
@@ -317,11 +333,11 @@ El eje horizontal indica distancia a lo largo del cable en metros, calculada a p
 | `COAX` | Abre lista de cables. Tocar el tipo o resaltarlo y pulsar `SELECT` / central. El preset aporta VF; verificarlo con la ficha del cable real. |
 | `CUSTOM` | Ingresar dos dígitos (p. ej. `66` significa 0,66). Rango 0,30–0,99. `OK` guarda; `CANCEL` sale sin cambios; la flecha permite borrar. |
 | `MEASURE` | Inicia las adquisiciones calibradas o permanece en Setup si ninguna es válida. El botón central también inicia desde la configuración normal. |
-| `BACK` | Retorna a Advanced. |
+| `BACK` | Retorna a RF Toolbox. |
 
 Valores de la biblioteca: RG-58 0,66; RG-8X 0,78; RG-213 0,66; LMR-240 0,84; LMR-400 0,85; RG-174 0,66; RG-316 0,69; RG-6 0,85; RG-59 0,66. El VF real varía según fabricante y construcción.
 
-La selección de cable/VF se comparte con Cable Check y puede guardarse como configuración. TDR muestra metros independientemente de la unidad seleccionada en Cable Check. La adquisición no escribe calibraciones ni guarda curvas en Flash.
+La selección de cable/VF se comparte con Cable Check y puede guardarse como configuración. TDR utiliza la unidad global de Settings → Units en distancia, resolución y ejes de las vistas completas y ampliadas. La adquisición no escribe calibraciones ni guarda curvas en Flash.
 
 ### 7.3 Auto Range y las vistas
 
@@ -420,7 +436,7 @@ Ingresar a PC Link en RAW, conectar Saver y ajustar 4,431–4,433 MHz. Comenzar 
 | Saver no conecta | Cerrar otros clientes serie; elegir puerto correcto; comprobar `ping` por separado. Usar versión de Saver ensayada. |
 | `ERR: calibration unavailable for range` | Con `cal on` ambos registros deben cubrir la grilla. Recalibrar o usar `cal off` y calibrar en PC. |
 | `ERR: RF or calibration error; scan discarded` | Barrido fallido. Comprobar conexiones RF, calibración y límites, luego repetir. |
-| PC Link permanece en pantalla al retirar USB | Comportamiento esperado: pulsar botón físico central para regresar a Advanced. |
+| PC Link permanece en pantalla al retirar USB | Comportamiento esperado: pulsar botón físico central para regresar a RF Toolbox. |
 | `HF missing`, `VHF missing`, `ULTRA optional` | SOL guardada requerida ausente/no válida. Calibrar el preset exacto; ULTRA no es obligatorio. |
 | TDR `No valid sweep - retry` | Fallo en adquisición de banda o transformación. Revisar calibración, conexiones y alimentación, repetir. |
 | Pico TDR a distancia inesperada | VF, plano, reflexión de conexión, alias lejano o ecos múltiples. Comparar OVERVIEW, verificar cable conocido y repetir. |

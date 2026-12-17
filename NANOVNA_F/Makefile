@@ -28,8 +28,10 @@ DS_DEFS += -DDT_F1_S21
 else
 DS_VERSION = V0.1
 endif
+## F1-only lossless font repack; override F1_FONT for controlled A/B builds.
+F1_FONT ?= build/dt_fonts_f1.c
 DS_SRCS  = ../NANOVNA_F_V2/dipstick.c ../NANOVNA_F_V2/hw.c rf_f1.c si5351_f.c aic3204_f.c ../NANOVNA_F_V2/startup.c \
-           ../NANOVNA_F_V2/dt_fonts_x15.c ../vna_modules/dt_screens.c ../vna_modules/dt_gfx.c
+           $(F1_FONT) ../vna_modules/dt_screens.c ../vna_modules/dt_gfx.c
 ifeq ($(S21)$(USB),11)
 DS_VERSION = V0.3-USB-alpha2
 DS_DEFS += -DDT_F1_USB
@@ -38,7 +40,7 @@ ifeq ($(FILTER),1)
 DS_VERSION = V0.4-RF-Toolbox-alpha2d
 DS_DEFS += -DDT_F1_FILTER -DDT_F1_PC_O2
 ifeq ($(TDR),1)
-DS_VERSION = V0.4.0-RC3
+DS_VERSION = V0.4.0-RC4
 DS_DEFS += -DDT_F1_TDR
 endif
 endif
@@ -61,6 +63,14 @@ HOST_NAV_OPT ?= -Os
 .DELETE_ON_ERROR:
 
 all: $(OUT).bin
+
+build/dt_fonts_f1.c: ../NANOVNA_F_V2/dt_fonts_x15.c ../tools/pc/pack_f1_fonts.py
+	python3 ../tools/pc/pack_f1_fonts.py $< $@
+
+.PHONY: test-fonts
+test-fonts: build/dt_fonts_f1.c
+	python3 ../tools/pc/pack_f1_fonts.py ../NANOVNA_F_V2/dt_fonts_x15.c build/dt_fonts_f1.c
+
 dipstick: $(DS_OUT).bin
 $(DS_OUT).elf: Makefile $(DS_LINK) $(DS_SRCS) f_shim.h si5351_f.h ../NANOVNA_F_V2/hw.h ../NANOVNA_F_V2/rf.h ../NANOVNA_F_V2/link_revc.ld ../vna_modules/dt_ui.c ../vna_modules/dt_analyzer.c s21_math.h s21_store.h s21_ui.h usb_cdc.h pc_protocol.h pc_rf.h filter_math.h filter_ui.h tdr_math.h tdr_ui.h ../vna_modules/dt_screens.h
 	@mkdir -p build
@@ -88,9 +98,9 @@ clean:
 # Linux/WSL native simulator (no ARM compiler or physical unit needed).
 HOSTCC ?= gcc
 .PHONY: all dipstick clean test-s21
-test-s21:
+test-s21: $(F1_FONT)
 	@mkdir -p build/s21_test
-	$(HOSTCC) -O1 -g -fno-strict-aliasing -fsanitize=undefined -fno-sanitize-recover=undefined -Wno-int-to-pointer-cast $(filter-out -DDT_F1_S21 -DDT_F1_USB,$(DS_DEFS)) -DDT_F1_S21 -I../vna_modules -I../NANOVNA_F_V2 -o build/s21_test/s21_f1_test ../tools/sim/s21_f1_test.c ../vna_modules/dt_screens.c ../vna_modules/dt_gfx.c ../NANOVNA_F_V2/dt_fonts_x15.c -lm
+	$(HOSTCC) -O1 -g -fno-strict-aliasing -fsanitize=undefined -fno-sanitize-recover=undefined -Wno-int-to-pointer-cast $(filter-out -DDT_F1_S21 -DDT_F1_USB,$(DS_DEFS)) -DDT_F1_S21 -I../vna_modules -I../NANOVNA_F_V2 -o build/s21_test/s21_f1_test ../tools/sim/s21_f1_test.c ../vna_modules/dt_screens.c ../vna_modules/dt_gfx.c $(F1_FONT) -lm
 	cd build/s21_test && ./s21_f1_test
 
 .PHONY: test-usb
@@ -100,24 +110,24 @@ test-usb:
 	build/usb_test/test
 
 .PHONY: test-filter
-test-filter:
+test-filter: $(F1_FONT)
 	@mkdir -p build/filter_test
 	$(HOSTCC) -std=c11 -O2 -Wall -Wextra -Werror -fsanitize=undefined -fno-sanitize-recover=undefined -o build/filter_test/test ../tools/sim/filter_universal_test.c -lm
 	build/filter_test/test
-	$(HOSTCC) -O1 -g -std=gnu11 -fno-strict-aliasing -fsanitize=undefined -fno-sanitize-recover=undefined -Wno-int-to-pointer-cast $(filter-out -DDT_F1_USB -DDT_F1_FILTER -DDT_F1_S21,$(DS_DEFS)) -DDT_F1_FILTER -DDT_F1_S21 -I../vna_modules -I../NANOVNA_F_V2 -o build/filter_test/ui_test ../tools/sim/filter_ui_test.c ../vna_modules/dt_screens.c ../vna_modules/dt_gfx.c ../NANOVNA_F_V2/dt_fonts_x15.c -lm
+	$(HOSTCC) -O1 -g -std=gnu11 -fno-strict-aliasing -fsanitize=undefined -fno-sanitize-recover=undefined -Wno-int-to-pointer-cast $(filter-out -DDT_F1_USB -DDT_F1_FILTER -DDT_F1_S21,$(DS_DEFS)) -DDT_F1_FILTER -DDT_F1_S21 -I../vna_modules -I../NANOVNA_F_V2 -o build/filter_test/ui_test ../tools/sim/filter_ui_test.c ../vna_modules/dt_screens.c ../vna_modules/dt_gfx.c $(F1_FONT) -lm
 	cd build/filter_test && ./ui_test
 
 # Exercise the real menu dispatcher and rendering, not just a standalone S21 model.
 .PHONY: test-navigation prepare-update
-test-navigation:
+test-navigation: $(F1_FONT)
 	@mkdir -p build/nav_test/out
-	$(HOSTCC) $(HOST_NAV_OPT) -g -std=gnu11 -fno-strict-aliasing -fsanitize=undefined -fno-sanitize-recover=undefined -Wno-int-to-pointer-cast -DDT_V2 -DDT_FV2 -DDT_SCALE2=3 -DDT_FV2_REVC -DDT_F1 -DDT_F1_S21 -DDT_F1_USB -DDT_F1_FILTER $(filter -DDT_F1_TDR,$(DS_DEFS)) -DDT_F1_NAV_TEST -I../vna_modules -I../NANOVNA_F_V2 -o build/nav_test/test ../tools/sim/dt_sim.c ../vna_modules/dt_screens.c ../vna_modules/dt_gfx.c ../NANOVNA_F_V2/dt_fonts_x15.c -lm
+	$(HOSTCC) $(HOST_NAV_OPT) -g -std=gnu11 -fno-strict-aliasing -fsanitize=undefined -fno-sanitize-recover=undefined -Wno-int-to-pointer-cast -DDT_V2 -DDT_FV2 -DDT_SCALE2=3 -DDT_FV2_REVC -DDT_F1 -DDT_F1_S21 -DDT_F1_USB -DDT_F1_FILTER $(filter -DDT_F1_TDR,$(DS_DEFS)) -DDT_F1_NAV_TEST -I../vna_modules -I../NANOVNA_F_V2 -o build/nav_test/test ../tools/sim/dt_sim.c ../vna_modules/dt_screens.c ../vna_modules/dt_gfx.c $(F1_FONT) -lm
 	cd build/nav_test && ./test
 
 # Explicit staging only; do not write to the instrument automatically.
 ifeq ($(S21)$(USB)$(FILTER),111)
 ifeq ($(TDR),1)
-FLASH_DIR = build/flash-rc3
+FLASH_DIR = build/flash-rc4
 IMAGE_FLAGS = --toolbox --tdr
 else
 FLASH_DIR = build/flash-alpha2d

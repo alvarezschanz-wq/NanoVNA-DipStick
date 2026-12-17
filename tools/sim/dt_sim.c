@@ -184,10 +184,16 @@ static void set_sweep_frequency(int t, freq_t f) {
   else { frequency1 = f; if (frequency0 > f) frequency0 = f; }
 }
 static int load_properties(int id) {
+#ifdef DT_F1_NAV_TEST
+  if(id<0 || id>=SAVEAREA_MAX || !slot_used[id])return -1;
+#endif
   const properties_t *p = &slots[id];
   cal_status = p->_cal_status; cal_frequency0 = p->_cal_frequency0; cal_frequency1 = p->_cal_frequency1;
   cal_sweep_points = p->_cal_sweep_points; frequency0 = p->_frequency0; frequency1 = p->_frequency1; sweep_points = p->_sweep_points;
   current_props._reserved = p->_reserved;
+#ifdef DT_F1_NAV_TEST
+  memcpy(cal_data,p->_cal_data,sizeof cal_data);
+#endif
   return 0;
 }
 static unsigned sim_cal_writes;
