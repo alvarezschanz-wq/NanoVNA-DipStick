@@ -1,6 +1,8 @@
 # DipStick-F RF Toolbox
 
-**Extended firmware for the original NanoVNA-F (first generation)** · **v0.4.0-RC4**
+> **BAT4 experimental test snapshot** — based on RC4, with startup divider detection and battery display smoothing. Maintainer-tested; HW3.1 compatibility is pending external testing ([issue #2](https://github.com/alvarezschanz-wq/NanoVNA-DipStick/issues/2)). See [BAT4 test instructions](BAT4-TEST.md) and [build](BUILD.md). [RC4](https://github.com/alvarezschanz-wq/NanoVNA-DipStick/releases/tag/v0.4.0-RC4) remains the recommended general release.
+
+**Extended firmware for the original NanoVNA-F (first generation)** · **v0.4.0-BAT4 (experimental)**
 
 **Independent community build, not an official DipStick release.** Maintained by Leonardo (LU1WBA); report RF Toolbox issues in [this fork](https://github.com/alvarezschanz-wq/NanoVNA-DipStick/issues), not upstream.
 

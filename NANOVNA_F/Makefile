@@ -40,8 +40,8 @@ ifeq ($(FILTER),1)
 DS_VERSION = V0.4-RF-Toolbox-alpha2d
 DS_DEFS += -DDT_F1_FILTER -DDT_F1_PC_O2
 ifeq ($(TDR),1)
-DS_VERSION = V0.4.0-RC4
-DS_DEFS += -DDT_F1_TDR
+DS_VERSION = V0.4-BAT4
+DS_DEFS += -DDT_F1_TDR -DDT_F1_BAT3
 endif
 endif
 endif
@@ -72,7 +72,7 @@ test-fonts: build/dt_fonts_f1.c
 	python3 ../tools/pc/pack_f1_fonts.py ../NANOVNA_F_V2/dt_fonts_x15.c build/dt_fonts_f1.c
 
 dipstick: $(DS_OUT).bin
-$(DS_OUT).elf: Makefile $(DS_LINK) $(DS_SRCS) f_shim.h si5351_f.h ../NANOVNA_F_V2/hw.h ../NANOVNA_F_V2/rf.h ../NANOVNA_F_V2/link_revc.ld ../vna_modules/dt_ui.c ../vna_modules/dt_analyzer.c s21_math.h s21_store.h s21_ui.h usb_cdc.h pc_protocol.h pc_rf.h filter_math.h filter_ui.h tdr_math.h tdr_ui.h ../vna_modules/dt_screens.h
+$(DS_OUT).elf: Makefile $(DS_LINK) $(DS_SRCS) f_shim.h si5351_f.h ../NANOVNA_F_V2/hw.h ../NANOVNA_F_V2/rf.h ../NANOVNA_F_V2/link_revc.ld ../vna_modules/dt_ui.c ../vna_modules/dt_analyzer.c s21_math.h s21_store.h s21_ui.h usb_cdc.h pc_protocol.h pc_rf.h filter_math.h filter_ui.h tdr_math.h tdr_ui.h battery_f1.h battery_hw.inc ../vna_modules/dt_screens.h
 	@mkdir -p build
 	@mkdir -p $(DS_OUT).objects
 	@set -e; for src in $(DS_SRCS); do \
@@ -121,14 +121,14 @@ test-filter: $(F1_FONT)
 .PHONY: test-navigation prepare-update
 test-navigation: $(F1_FONT)
 	@mkdir -p build/nav_test/out
-	$(HOSTCC) $(HOST_NAV_OPT) -g -std=gnu11 -fno-strict-aliasing -fsanitize=undefined -fno-sanitize-recover=undefined -Wno-int-to-pointer-cast -DDT_V2 -DDT_FV2 -DDT_SCALE2=3 -DDT_FV2_REVC -DDT_F1 -DDT_F1_S21 -DDT_F1_USB -DDT_F1_FILTER $(filter -DDT_F1_TDR,$(DS_DEFS)) -DDT_F1_NAV_TEST -I../vna_modules -I../NANOVNA_F_V2 -o build/nav_test/test ../tools/sim/dt_sim.c ../vna_modules/dt_screens.c ../vna_modules/dt_gfx.c $(F1_FONT) -lm
+	$(HOSTCC) $(HOST_NAV_OPT) -g -std=gnu11 -fno-strict-aliasing -fsanitize=undefined -fno-sanitize-recover=undefined -Wno-int-to-pointer-cast -DDT_V2 -DDT_FV2 -DDT_SCALE2=3 -DDT_FV2_REVC -DDT_F1 -DDT_F1_S21 -DDT_F1_USB -DDT_F1_FILTER $(filter -DDT_F1_TDR -DDT_F1_BAT3,$(DS_DEFS)) -DDT_F1_NAV_TEST -I../vna_modules -I../NANOVNA_F_V2 -o build/nav_test/test ../tools/sim/dt_sim.c ../vna_modules/dt_screens.c ../vna_modules/dt_gfx.c $(F1_FONT) -lm
 	cd build/nav_test && ./test
 
 # Explicit staging only; do not write to the instrument automatically.
 ifeq ($(S21)$(USB)$(FILTER),111)
 ifeq ($(TDR),1)
-FLASH_DIR = build/flash-rc4
-IMAGE_FLAGS = --toolbox --tdr
+FLASH_DIR = build/flash-bat4
+IMAGE_FLAGS = --toolbox --tdr --bat4
 else
 FLASH_DIR = build/flash-alpha2d
 IMAGE_FLAGS = --toolbox
@@ -153,3 +153,11 @@ test-tdr:
 	@mkdir -p build/tdr_test
 	$(HOSTCC) -std=c11 -O2 -Wall -Wextra -Werror -fsanitize=undefined -fno-sanitize-recover=undefined -o build/tdr_test/test ../tools/sim/tdr_test.c -lm
 	build/tdr_test/test
+
+.PHONY: test-battery
+test-battery:
+	@mkdir -p build/battery_test
+	$(HOSTCC) -std=c11 -O2 -Wall -Wextra -Werror -fsanitize=undefined -fno-sanitize-recover=undefined -o build/battery_test/math ../tools/sim/battery_f1_test.c
+	build/battery_test/math
+	$(HOSTCC) -std=c11 -O2 -Wall -Wextra -Werror -fsanitize=undefined -fno-sanitize-recover=undefined -o build/battery_test/hw ../tools/sim/battery_hw_test.c
+	build/battery_test/hw

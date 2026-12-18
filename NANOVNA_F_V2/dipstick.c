@@ -434,12 +434,17 @@ static void ui_mode_normal(void) { ui_mode = UI_NORMAL; }
 //------------------------------------------------------------------------------
 // Battery, screen
 //------------------------------------------------------------------------------
+#ifdef DT_F1_BAT3
+#include "../NANOVNA_F/battery_f1.h"
+static int adc_vbat_read(void) { return bat3_read_mv(); }
+#else
 static int adc_vbat_read(void) {
   static uint32_t next; static int mv;
   uint32_t t = now_ms();
   if (!mv || (int32_t)(t - next) >= 0) { mv = bat_pin_mv() * 2; next = t + 2000; }   // PC0 sees half the battery
   return mv;
 }
+#endif
 
 // The layout is 480 x 798 real pixels on a 480 x 800 panel: centred, the edge colours carried into the one-line margins
 #define UI_Y0 ((LCD_H - DT_DH) / 2)
@@ -663,7 +668,9 @@ int main(void) {
   delay_ms(3000);
 #endif
 #ifdef DT_F1                                // never run on a real unit: say so, for reports
-#ifdef DT_F1_TDR
+#if defined(DT_F1_BAT3)
+  text(LCD_W / 2, 440, &dt_font_body, C_MUTED, C_BG, 1, "RF Toolbox V0.4-BAT4");
+#elif defined(DT_F1_TDR)
   text(LCD_W / 2, 440, &dt_font_body, C_MUTED, C_BG, 1, "RF Toolbox V0.4.0-RC4");
 #elif defined(DT_F1_FILTER)
   text(LCD_W / 2, 440, &dt_font_body, C_MUTED, C_BG, 1, "RF Toolbox V0.4-RFa2d");

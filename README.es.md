@@ -1,6 +1,8 @@
 # DipStick-F RF Toolbox
 
-**Firmware ampliado para el NanoVNA-F original (primera generación)** · **v0.4.0-RC4**
+> **Paquete experimental BAT4**, basado en RC4, con detección inicial del divisor y filtro EMA. Probado por el mantenedor; falta la validación externa de HW3.1 ([issue #2](https://github.com/alvarezschanz-wq/NanoVNA-DipStick/issues/2)). Ver [instrucciones BAT4](LEEME-BAT4.md) y [compilación](BUILD.md). [RC4](https://github.com/alvarezschanz-wq/NanoVNA-DipStick/releases/tag/v0.4.0-RC4) sigue siendo la versión recomendada para uso general.
+
+**Firmware ampliado para el NanoVNA-F original (primera generación)** · **v0.4.0-BAT4 (experimental)**
 
 **Firmware comunitario independiente, no es una versión oficial de DipStick.** Mantenido por Leonardo (LU1WBA); reportar problemas de RF Toolbox en [este fork](https://github.com/alvarezschanz-wq/NanoVNA-DipStick/issues), no en el repositorio original.
 

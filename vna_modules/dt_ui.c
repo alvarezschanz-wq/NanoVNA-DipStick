@@ -113,7 +113,9 @@ enum { A_SMITH, A_RX, A_COAXT,
 #define DT_FV2_NAME "NanoVNA-F V3 port "
 #elif defined(DT_F1)              // original NanoVNA-F: its own version number (the same number is in NANOVNA_F/Makefile)
 #undef DT_FV2_VERSION
-#if defined(DT_F1_TDR)
+#if defined(DT_F1_BAT3)
+#define DT_FV2_VERSION "V0.4-BAT4"
+#elif defined(DT_F1_TDR)
 #define DT_FV2_VERSION "V0.4.0-RC4"
 #elif defined(DT_F1_FILTER)
 #define DT_FV2_VERSION "V0.4-RFa2d"
@@ -278,9 +280,13 @@ bool dt_ui_active(void) { return U.active; }
 //------------------------------------------------------------------------------
 static int8_t dt_battery_pct(void) {
   int v = adc_vbat_read();
+#ifdef DT_F1_BAT3
+  return bat3_percent((unsigned)v);
+#else
   if (v <= 0) return -1;
   int p = (v - 3200) * 100 / (4100 - 3200);
   return p < 0 ? 0 : p > 100 ? 100 : p;
+#endif
 }
 
 static bool dt_cal_ok(void) { return (cal_status & CALSTAT_APPLY) != 0; }
@@ -938,6 +944,9 @@ static void dt_build_model(void) {
   }
   case V_ABOUT:
     M.screen = DT_SCR_ABOUT; M.title = "ABOUT";
+#ifdef DT_F1_BAT3
+    M.battery_info = *bat3_info();
+#endif
     M.stamp = U.about_taps >= 5;                     // easter egg: tap the About screen 5 times
 #if defined(DT_FV2)
     M.version = dt_fv2_about[0] ? dt_fv2_about : DT_VERSION " \x80 " DT_FV2_NAME DT_FV2_VERSION;
@@ -1202,6 +1211,15 @@ bool dt_ui_draw(uint16_t redraw) {
       DT_LOG("alive act%d v%d sweeps%u renders%u flushes%u", U.active, U.view, dt_dbg_sweeps, dt_dbg_renders, dt_dbg_flushes); } }
 #endif
   if (!U.active) return false;
+#ifdef DT_F1_BAT3
+  /* Poll via the common cache; redraw only on a changed displayed value.
+   * No sweep, profile detection or GPIO operation is triggered here. */
+  if (redraw & REDRAW_BATTERY) {
+    if (dt_battery_pct()!=M.battery ||
+        (U.view==V_ABOUT && memcmp(&M.battery_info,bat3_info(),sizeof M.battery_info)))
+      U.dirty=true;
+  }
+#endif
 #ifdef DT_F1_TDR
   /* A TDR snapshot uses a different grid from the restored S11 state.
    * Do not publish it as an ordinary S11 analyzer result. */

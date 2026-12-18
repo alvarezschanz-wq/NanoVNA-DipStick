@@ -4,6 +4,9 @@
  * GPL v3 or later, same as NanoVNA-D.
  */
 #pragma once
+#ifdef DT_F1_BAT3
+#include "../NANOVNA_F/battery_f1.h"
+#endif
 #include "dt_gfx.h"
 
 typedef struct {
@@ -162,6 +165,9 @@ typedef struct {
   uint8_t cal_band_n;
   // about
   const char *version;
+#ifdef DT_F1_BAT3
+  bat3_info_t battery_info;
+#endif
 } dt_model_t;
 
 // Build the display list for the model's screen (call dt_gfx_render after)

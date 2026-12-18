@@ -258,11 +258,82 @@ static int dt_sim_f1_nav(void) {
   keyl("BACK");expect_view(V_ADV,A_TDR);expect("TDR does not write results Flash",flash_writes==0);row(A_PC_LINK,DT_MENU_ROW_H);expect_view(V_PC_LINK,0);
 #endif
   const uint8_t id[]={0,0x80,0};dt_fv2_set_lcd(id);dt_go(V_ABOUT,0);dt_build_model();
-#ifdef DT_F1_TDR
+#if defined(DT_F1_BAT3)
+  expect("About build identity",strstr(M.version,"V0.4-BAT4")!=NULL);
+  dt_render(); expect("About fits graphics arena",!dt_gfx_overflow()); shot("about_bat4");
+  {
+    uint8_t theme=DT_CFG_THEME;
+    bool all=true;
+    for (int i=0;i<DT_THEME_COUNT;i++) {
+      DT_CFG_THEME=i;
+      sim_battery=(bat3_info_t){4200,2100,3300,2606,1489,BAT3_HALF,BAT3_KEEP};
+      dt_go(V_MENU,0);dt_ui_draw(REDRAW_ALL);
+      all &= M.battery==100 && dt_gfx_test_text("100%",-1);
+      sim_battery=(bat3_info_t){4090,2045,3300,2538,1489,BAT3_HALF,BAT3_KEEP};
+      dt_ui_draw(REDRAW_BATTERY);
+      all &= M.battery==89 && dt_gfx_test_text("89%",-1);
+      dt_go(V_SETTINGS,S_ABOUT);dt_ui_draw(REDRAW_ALL);
+      all &= M.battery==89 && dt_gfx_test_text("89%",-1);
+      dt_go(V_ABOUT,0);dt_ui_draw(REDRAW_ALL);
+      all &= M.battery==89 && dt_gfx_test_text("BAT RAW 4090mV x2 PA15 KEEP",-1) &&
+             dt_gfx_test_text("PC0 2045mV VDDA 3300mV",-1) && !dt_gfx_overflow();
+      if(i==0)shot("bat4_unplugged");
+      unsigned flushes=sim_bat_flushes;
+      dt_ui_draw(REDRAW_BATTERY);
+      all &= sim_bat_flushes==flushes; /* same reading: no screen repaint */
+      sim_battery.adc++; /* raw count changes without a percent change */
+      dt_ui_draw(REDRAW_BATTERY);
+      all &= sim_bat_flushes>flushes && M.battery==89 &&
+             dt_gfx_test_text("ADC 2539 REF 1489",-1);
+      sim_battery.mv=0;sim_battery.pin=0;sim_battery.adc=0;sim_battery.vdda=0;sim_battery.ref=0;
+      dt_ui_draw(REDRAW_BATTERY);
+      all &= M.battery==-1 && dt_gfx_test_text("--%",-1) &&
+             dt_gfx_test_text("BAT RAW N/A x2 PA15 KEEP",-1);
+      sim_battery=(bat3_info_t){4088,2044,3300,2536,1489,BAT3_HALF,BAT3_KEEP};
+      dt_ui_draw(REDRAW_BATTERY);
+      all &= M.battery==88 && dt_gfx_test_text("88%",-1);
+      sim_battery=(bat3_info_t){3952,356,3300,442,1489,BAT3_ELEVENTH,BAT3_PULLUP};
+      dt_ui_draw(REDRAW_BATTERY);
+      all &= M.battery==75 && dt_gfx_test_text("BAT RAW 3952mV x11.1 PA15 PU",-1) && !dt_gfx_overflow();
+      if(i==0)shot("bat4_x11_1");
+    }
+    expect("BAT3 live unplug, menu, About, single fault/recovery, unchanged reading and both profiles in five themes",all);
+    sim_battery=(bat3_info_t){3950,1975,3300,2451,1489,BAT3_HALF,BAT3_KEEP};
+    DT_CFG_THEME=theme;
+  }
+#elif defined(DT_F1_TDR)
   expect("About build identity",strstr(M.version,"V0.4.0-RC4")!=NULL);
   dt_render();expect("About fits graphics arena",!dt_gfx_overflow());shot("about_rc3");
 #else
   expect("About build identity",strstr(M.version,"V0.4-RFa2d")!=NULL);
+#endif
+#ifdef DT_F1_BAT3
+  {
+    bool stable=true;
+    uint8_t theme=DT_CFG_THEME;
+    for(int i=0;i<DT_THEME_COUNT;i++){
+      DT_CFG_THEME=i;
+      sim_battery_filtered_mv=4045; /* inject cached filtered voltage from the driver */
+      sim_battery=(bat3_info_t){4030,2015,3300,2500,1489,BAT3_HALF,BAT3_KEEP};
+      dt_go(V_MENU,0);dt_ui_draw(REDRAW_ALL);
+      stable &= M.battery==84 && dt_gfx_test_text("84%",-1);
+      sim_battery.mv=4060;sim_battery.pin=2030;
+      dt_go(V_SETTINGS,S_ABOUT);dt_ui_draw(REDRAW_ALL);
+      stable &= M.battery==84 && dt_gfx_test_text("84%",-1);
+      dt_go(V_ABOUT,0);dt_ui_draw(REDRAW_ALL);
+      stable &= M.battery==84 && dt_gfx_test_text("BAT RAW 4060mV x2 PA15 KEEP",-1) && !dt_gfx_overflow();
+      sim_battery.mv=4030;sim_battery.pin=2015;
+      dt_ui_draw(REDRAW_BATTERY);
+      stable &= M.battery==84 && dt_gfx_test_text("BAT RAW 4030mV x2 PA15 KEEP",-1);
+      if(i==0)shot("bat4_filtered");
+      dt_go(V_MENU,0);dt_ui_draw(REDRAW_ALL);
+      stable &= M.battery==84 && dt_gfx_test_text("84%",-1);
+    }
+    expect("BAT4 percentage uses filtered voltage, About shows raw, stable across menu changes (five themes)",stable);
+    sim_battery_filtered_mv=-1;
+    sim_battery=(bat3_info_t){3950,1975,3300,2451,1489,BAT3_HALF,BAT3_KEEP};
+    DT_CFG_THEME=theme;
+  }
 #endif
   ux2_confidence_tests();
   ux3_units_tests();

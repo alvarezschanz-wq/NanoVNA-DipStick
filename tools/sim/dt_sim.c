@@ -58,6 +58,7 @@ enum { TRC_LOGMAG = 0, TRC_SMITH = 3, TRC_SWR = 6, TRC_R = 9, TRC_X = 10 };
 #define CALSTAT_ER 0x40
 #define REDRAW_PLOT 0x01
 #define REDRAW_ALL  0x02
+#define REDRAW_BATTERY 0x04
 #define UI_NORMAL 0
 #define OP_LEVER 1
 #define OP_TOUCH 2
@@ -206,7 +207,17 @@ static int caldata_save(int id) {
   slot_used[id] = true;
   return 0;
 }
+#ifdef DT_F1_BAT3
+#include "../../NANOVNA_F/battery_f1.h"
+static bat3_info_t sim_battery={3950,1975,3300,2451,1489,BAT3_HALF,BAT3_KEEP};
+static unsigned sim_bat_flushes;
+const bat3_info_t *bat3_info(void) { return &sim_battery; }
+static int sim_battery_filtered_mv=-1; /* -1: use raw for existing regression cases */
+int bat3_read_mv(void) { return sim_battery_filtered_mv>=0?sim_battery_filtered_mv:(int)sim_battery.mv; }
+static int adc_vbat_read(void) { return bat3_read_mv(); }
+#else
 static int adc_vbat_read(void) { return 3950; }
+#endif
 static int config_save(void) { config_saves++; return 0; }
 static void lcd_set_rotation(uint8_t r) { rotation = r; }
 static void lcd_set_flip(bool f) { rotation = f ? 2 : 0; }
@@ -225,6 +236,9 @@ static void ui_touch_cal_exec(void) {
 }
 static void *plot_scratch_memory(uint32_t *size) { *size = sizeof scratch; return scratch; }
 static void lcd_bulk(int x, int y, int w, int h) {
+#ifdef DT_F1_BAT3
+  sim_bat_flushes++;
+#endif
   for (int r = 0; r < h; r++)
     for (int c = 0; c < w; c++) {
       uint16_t v = spi_buffer[r * w + c]; v = (uint16_t)((v >> 8) | (v << 8));

@@ -1,5 +1,7 @@
 # DipStick for the original NanoVNA-F (experimental)
 
+> For this fork's BAT4 experimental build on the locally tested BAT3 base, use [BUILD.md](../BUILD.md) and [LEEME-BAT4.md](../LEEME-BAT4.md). The upstream notes below refer to the original experimental port, not the fork's current status.
+
 This folder is a DipStick build for the original NanoVNA-F: the 4.3 inch unit by BH5HNU / Deepelec,
 hardware 2.3 and 3.1. It is **not** for the NanoVNA-F V2 or V3, which have their own files.
 

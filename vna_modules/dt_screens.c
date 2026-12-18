@@ -99,8 +99,14 @@ static void status_bar(const dt_model_t *m) {
   dt_vline(x + w, 0, h, 1, T->border);
   // right side cells, laid out from the right edge
   int r = DT_W;
+#ifdef DT_F1_BAT3
+  {
+    if (m->battery<0) strcpy(buf,"--%");
+    else { char *e=dt_fmt_uint(buf,m->battery); e[0]='%'; e[1]=0; }
+#else
   if (m->battery >= 0) {
     char *e = dt_fmt_uint(buf, m->battery); e[0] = '%'; e[1] = 0;
+#endif
     w = dt_text_width(&dt_font_small, buf) + 12;
     r -= w;
     dt_text(r + 6, 5, &dt_font_small, T->text, DT_LEFT, dt_strdup(buf));
@@ -840,9 +846,29 @@ static void build_about(const dt_model_t *m) {
 #endif
   y += wrap(18, y, DT_W - 36, &dt_font_small, T->muted,
             "Text: Atkinson Hyperlegible, Braille Institute (SIL OFL). Presets: ideas from NanoAnalyzer by pcpackrat.", 15) + 10;
+#ifdef DT_F1_BAT3
+  /* Raw diagnostic values; the battery percentage uses the driver EMA. */
+  const bat3_info_t *b=&m->battery_info;
+  char buf[64], *p=cat(buf,"BAT RAW ");
+  if (b->mv) p=cat(dt_fmt_uint(p,b->mv),"mV");
+  else p=cat(p,"N/A");
+  p=cat(p,b->profile==BAT3_HALF?" x2 ":b->profile==BAT3_ELEVENTH?" x11.1 ":" x? ");
+  cat(p,b->pa15==BAT3_PULLUP?"PA15 PU":b->pa15==BAT3_RESTORED?"PA15 REST":"PA15 KEEP");
+  dt_text(18,y,&dt_font_small,b->mv?T->text:T->warn,DT_LEFT,dt_strdup(buf)); y+=15;
+  p=cat(buf,"PC0 "); p=cat(dt_fmt_uint(p,b->pin),"mV VDDA ");
+  cat(dt_fmt_uint(p,b->vdda),"mV");
+  dt_text(18,y,&dt_font_small,T->muted,DT_LEFT,dt_strdup(buf)); y+=15;
+  p=cat(buf,"ADC "); p=cat(dt_fmt_uint(p,b->adc)," REF "); dt_fmt_uint(p,b->ref);
+  dt_text(18,y,&dt_font_small,T->muted,DT_LEFT,dt_strdup(buf)); y+=15;
+#endif
   dt_text(DT_W / 2, y, &dt_font_body, T->strong, DT_CENTER, "Enjoying DipStick? Scan to say thanks:");
   y += 22;
-  const int scale = 4, side = (dt_qr_coffee.n + 4) * scale, gap = (DT_W - 2 * side) / 3;
+#ifdef DT_F1_BAT3
+  const int scale=3;
+#else
+  const int scale=4;
+#endif
+  const int side = (dt_qr_coffee.n + 4) * scale, gap = (DT_W - 2 * side) / 3;
   qr_block(gap, y, &dt_qr_coffee, scale, "Buy me a coffee");
   qr_block(DT_W - gap - side, y, &dt_qr_youtube, scale, "YouTube: Dude Tested");
   if (m->stamp) {                              // easter egg: 5 taps on this screen

@@ -1,6 +1,6 @@
-# Build and installation — RF Toolbox v0.4.0-RC4
+# Build and installation — RF Toolbox V0.4-BAT4 (experimental)
 
-This release candidate targets only the first-generation NanoVNA-F (STM32F103VE). Do not use a root-level H/H4 build or the F V2 build. Preserve the original bootloader, existing calibration areas and a known-good backup image. Do not perform a mass erase, change option bytes or use `update.all`.
+This experimental source snapshot based on the locally tested BAT3 (derived from the published RC4) targets only the first-generation NanoVNA-F (STM32F103VE). Do not use a root-level H/H4 build or the F V2 build. Preserve the original bootloader, existing calibration areas and a known-good backup image. Do not perform a mass erase, change option bytes or use `update.all`.
 
 ## Ubuntu / WSL
 
@@ -14,23 +14,23 @@ From the repository root:
 ```sh
 sha256sum -c verification/publication-files.sha256
 make -C NANOVNA_F clean
-make -C NANOVNA_F test-fonts test-tdr test-filter test-s21 test-usb test-navigation
+make -C NANOVNA_F test-battery test-fonts test-tdr test-filter test-s21 test-usb test-navigation
 make -C NANOVNA_F prepare-update
 ```
 
-Output: `NANOVNA_F/build/flash-rc4/update.bin`. The firmware identifies itself on the instrument as `RF Toolbox V0.4.0-RC4`.
+Output: `NANOVNA_F/build/flash-bat4/update.bin`. The firmware identifies itself on the instrument as `RF Toolbox V0.4-BAT4`.
 
 ```sh
-arm-none-eabi-size NANOVNA_F/build/NanoVNA-F_DipStick-V0.4.0-RC4.elf
-stat -c '%s bytes' NANOVNA_F/build/flash-rc4/update.bin
-arm-none-eabi-nm -n NANOVNA_F/build/NanoVNA-F_DipStick-V0.4.0-RC4.elf | grep -E ' (_ebss|_estack)$'
-(cd NANOVNA_F/build/flash-rc4 && sha256sum -c SHA256SUMS.txt)
+arm-none-eabi-size NANOVNA_F/build/NanoVNA-F_DipStick-V0.4-BAT4.elf
+stat -c '%s bytes' NANOVNA_F/build/flash-bat4/update.bin
+arm-none-eabi-nm -n NANOVNA_F/build/NanoVNA-F_DipStick-V0.4-BAT4.elf | grep -E ' (_ebss|_estack)$'
+(cd NANOVNA_F/build/flash-bat4 && sha256sum -c SHA256SUMS.txt)
 ```
 
-The public hardware-tested RC3 reference image was 163148 bytes, with 692 bytes free. UX1 repacks the big font losslessly and passed the maintainer hardware tests (157996-byte BIN). UX3 (159604-byte BIN, 4236 bytes free, 6912 bytes stack space) passed the maintainer hardware checklist. RC4 retains the UX3 functional source; the exact RC4 image requires a fresh build and physical checklist, recorded in verification/rc04/final-image.md. Use default APP_OPT=-Os and GFX_OPT=-Oz as in exp3 (GCC 14.2.1). The original bootloader limit is 163840 bytes (160 KiB); the linker requires at least 6144 bytes between static data and stack top. Toolchain versions can change output size. Never relax these checks to fit a build. The remaining space is reserved for fixes.
+The hardware-tested RC4 reference had a 159608-byte BIN, 4232 bytes of Flash headroom and 6912 bytes of static stack space (see verification/rc04/final-image.md). The exact maintainer-tested BAT4 image is 160916 bytes (2924 bytes free); static stack reservation 6848 bytes. See [BAT4 image record](verification/bat4/final-image.md). HW3.1 compatibility and additional physical regressions remain pending. Use default APP_OPT=-Os and GFX_OPT=-Oz and the same GCC 14.2.1 toolchain when possible. The original bootloader limit is 163840 bytes (160 KiB); the linker requires at least 6144 bytes between static data and stack top. Never relax these checks to fit a build.
 
-Install only the verified `update.bin` using the original NanoVNA-F update-drive procedure documented in [NANOVNA_F/README.md](NANOVNA_F/README.md), if applicable to your hardware; preserve a known-good firmware and use stable power. Consult the original hardware instructions before entering update mode. Use only a verified RC4 release image or a locally built and tested RC4 image. Keep the released RC3 image for rollback. Use the exact verified image.
+Follow [BAT4-TEST.md](BAT4-TEST.md) for the experimental test procedure and [LEEME-BAT4.md](LEEME-BAT4.md) for Spanish notes. Preserve the known-good RC4 rollback image, use stable power, and use only the verified BAT4 update.bin for experimental tests. Do not use BAT4 as a general release until the external compatibility test and physical regressions pass.
 
 ## Source integrity
 
-`verification/publication-files.sha256` lists all files in the publication snapshot except itself. The native regression tests validate the F1 target; the inherited upstream CI does not establish compatibility with other targets.
+`verification/publication-files.sha256` lists all files in the BAT4 source snapshot except itself (excluding generated build output). The native regression tests validate the F1 target; the inherited upstream CI does not establish compatibility with other targets.

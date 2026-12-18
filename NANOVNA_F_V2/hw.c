@@ -529,6 +529,9 @@ int flash2_write(uint32_t addr, const void *data, uint32_t len) {
 }
 
 /* ---- battery: PC0 on the second converter, one reading at a time ---- */
+#ifdef DT_F1_BAT3
+#include "../NANOVNA_F/battery_hw.inc"
+#else
 #define ADC2_SR    REG(0x40012800)
 #define ADC2_CR2   REG(0x40012808)
 #define ADC2_SMPR1 REG(0x4001280C)
@@ -558,6 +561,7 @@ int bat_pin_mv(void) {
   }
   return sum / 16 * 3300 / 4095;
 }
+#endif
 
 /* ---- small number formatting (no printf) ---- */
 char *fmt_int(char *b, int32_t v) {
