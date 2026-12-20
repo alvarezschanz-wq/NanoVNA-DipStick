@@ -23,7 +23,7 @@
 #include "hw.h"
 #include "rf.h"
 #include "dt_gfx.h"
-#ifdef DT_F1_USB
+#if RF_CAP_PC_LINK
 #include "../NANOVNA_F/usb_cdc.h"
 #endif
 
@@ -198,7 +198,7 @@ static const properties_t *get_properties(int id) {
   if (p->magic != FV2_MAGIC || p->checksum != checksum(p, offsetof(properties_t, checksum))) return NULL;
   return p;
 }
-#ifdef DT_F1_S21
+#if RF_CAP_TOOLBOX_S21
 #include "../NANOVNA_F/s21_store.h"
 #endif
 static bool caldata_verify(int id) { return get_properties(id) != NULL; }
@@ -206,7 +206,7 @@ static int caldata_save(int id) {
   if (id < 0 || id >= SAVEAREA_MAX) return -1;
   current_props.magic = FV2_MAGIC;
   current_props.checksum = checksum(&current_props, offsetof(properties_t, checksum));
-#ifdef DT_F1_S21
+#if RF_CAP_TOOLBOX_S21
   const s21_meta_t *m = s21_get(id);
   if (m) return s21_preserve_on_s11_save(id,m);
 #endif
@@ -597,7 +597,7 @@ void dt_ui_start(void);
 void dt_ui_enter(void);
 #include "../vna_modules/dt_analyzer.c"
 #include "../vna_modules/dt_ui.c"
-#ifdef DT_F1_USB
+#if RF_CAP_PC_LINK
 /* alpha2d: recover the RC1 optimization level for the PC RF adapter only.
  * Keep the rest of the size-optimized application and RF/USB drivers intact. */
 #ifdef DT_F1_PC_O2
@@ -710,7 +710,7 @@ int main(void) {
   dt_ui_start();
   redraw_request = REDRAW_ALL;
   for (;;) {
-#ifdef DT_F1_USB
+#if RF_CAP_PC_LINK
     /* Isolated polling session: no local sweeps, UI drawing or Flash writes.
        Enter only from the Advanced menu; leave by pressing the middle key. */
     if (U.view == V_PC_LINK) {
@@ -732,7 +732,7 @@ int main(void) {
       continue;
     }
 #endif
-#ifdef DT_F1_S21
+#if RF_CAP_TOOLBOX_S21
     bool was_s21 = U.view == V_S21_CHART;
     bool completed = false;
     if (was_s21) completed = dt_s21_sweep(true);
@@ -744,7 +744,7 @@ int main(void) {
     input_poll();
     dt_ui_input();
     operation_requested = OP_NONE;
-#ifdef DT_F1_S21
+#if RF_CAP_TOOLBOX_S21
     // A key may have changed modes after the sweep. Never notify the other
     // analyzer of a completed sweep belonging to the previous receiver path.
     if (completed && was_s21 == (U.view == V_S21_CHART)) redraw_request |= REDRAW_PLOT;

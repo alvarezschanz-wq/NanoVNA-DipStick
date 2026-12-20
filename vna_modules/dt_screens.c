@@ -729,7 +729,7 @@ static void build_cal_step(const dt_model_t *m) {
   soft_keys(m);
 }
 
-#ifdef DT_F1_S21
+#if RF_CAP_TOOLBOX_S21
 static void build_s21_cal(const dt_model_t *m) {
   char b[48], *p;
   status_bar(m);
@@ -821,7 +821,7 @@ static void build_about(const dt_model_t *m) {
   dt_rect(18, 44, 60, 60, T->accent);
   dt_text(48, 60, &dt_font_big, T->on_accent, DT_CENTER, "DT");
   dt_text(92, 42, &dt_font_title, T->strong, DT_LEFT, "DipStick");
-#ifdef DT_F1_TDR
+#if RF_CAP_TDR_UI
   dt_text(92, 72, &dt_font_body, T->text, DT_LEFT, "Independent build");
 #else
   dt_text(92, 72, &dt_font_body, T->text, DT_LEFT, "by Dude Tested");
@@ -831,7 +831,7 @@ static void build_about(const dt_model_t *m) {
   dt_hline(0, y, DT_W, 1, T->border);
   y += 10;
   y += wrap(18, y, DT_W - 36, &dt_font_body, T->para,
-#if defined(DT_F1_TDR)
+#if RF_CAP_TDR_UI
             "RF Toolbox by LU1WBA (GPL v3). Based on DipStick by Dude Tested, NanoVNA-D by DiSlord, NanoVNA by edy555 and F drivers by BH5HNU. Report issues to the RF Toolbox fork.", 18) + 8;
 #elif defined(DT_F1)
             "Free and open source (GPL). Experimental build for the original NanoVNA-F, using its maker's published drivers (BH5HNU); DipStick was built on NanoVNA-D by DiSlord, from the original NanoVNA by edy555.", 18) + 8;
@@ -876,7 +876,7 @@ static void build_about(const dt_model_t *m) {
     dt_rect(sx, sy, sw, sh, T->bg);
     dt_frame(sx, sy, sw, sh, 3, T->accent);
     dt_frame(sx + 6, sy + 6, sw - 12, sh - 12, 1, T->accent);
-#ifdef DT_F1_TDR
+#if RF_CAP_TDR_UI
     dt_text(DT_W / 2, sy + (sh - dt_font_big.height) / 2, &dt_font_big, T->accent_text, DT_CENTER, "RF TOOLBOX");
 #else
     dt_text(DT_W / 2, sy + (sh - dt_font_big.height) / 2, &dt_font_big, T->accent_text, DT_CENTER, "DUDE APPROVED");
@@ -961,7 +961,7 @@ static void chart_frame(const dt_model_t *m) {
   }
   dt_frame(x0, y0, w, h, 1, T->border);
   char b[16];
-#ifdef DT_F1_FILTER
+#if RF_CAP_FILTER_UI
   if(m->chart==DT_CHART_FILTER){
     dt_fmt_uint(b,m->f0); dt_text(x0,y0+h+4,&dt_font_small,T->muted,DT_LEFT,dt_strdup(b));
     dt_text(DT_W/2,y0+h+4,&dt_font_small,T->muted,DT_CENTER,"Hz");
@@ -1066,7 +1066,7 @@ int dt_chart_hit(const dt_model_t *m, int x, int y) {
   return best;
 }
 
-#ifdef DT_F1_S21
+#if RF_CAP_TOOLBOX_S21
 static void build_s21_chart(const dt_model_t *m) {
   char b[32]; bool phase=m->chart==DT_CHART_S21_PHASE;
   int y=DT_STATUS_H;
@@ -1074,7 +1074,7 @@ static void build_s21_chart(const dt_model_t *m) {
   dt_text(18,y+6,&dt_font_small,T->muted,DT_LEFT,"MARKER");
   dt_text(DT_W-14,y+6,&dt_font_small,T->muted,DT_RIGHT,phase?"PHASE (deg)":"S21 (dB)");
   if (m->chart_n>=2) {
-#ifdef DT_F1_FILTER
+#if RF_CAP_FILTER_UI
     if(m->chart==DT_CHART_FILTER){ cat(dt_fmt_uint(b,m->mk_f)," Hz"); dt_text(18,y+27,&dt_font_body,T->strong,DT_LEFT,dt_strdup(b)); }
     else
 #endif
@@ -1097,7 +1097,7 @@ static void build_s21_chart(const dt_model_t *m) {
     if(j>0 && j<4) dt_hline(DT_CHART_PX,yy,DT_CHART_PW,1,T->rule);
     dt_fmt_fixed(b,v,0); dt_text(DT_CHART_PX+4,yy+(j==4?-15:2),&dt_font_small,T->muted,DT_LEFT,dt_strdup(b));
   }
-#ifdef DT_F1_FILTER
+#if RF_CAP_FILTER_UI
   if(m->chart==DT_CHART_FILTER && m->flags && m->swr>=bottom && m->swr<=top){
     int yy=TY(m->swr);
     dt_hdash(DT_CHART_PX,yy,DT_CHART_PW,1,4,3,T->accent);
@@ -1126,7 +1126,7 @@ static void build_s21_chart(const dt_model_t *m) {
   soft_keys(m);
 }
 #endif
-#ifdef DT_F1_TDR
+#if RF_CAP_TDR_UI
 static void build_tdr_chart(const dt_model_t *m) {
   char b[32]; int y=DT_STATUS_H;
   const float scale=m->cab_feet?3.28084f:1.0f;
@@ -1170,12 +1170,12 @@ static void build_tdr_chart(const dt_model_t *m) {
 }
 #endif
 static void build_chart(const dt_model_t *m) {
-#ifdef DT_F1_TDR
+#if RF_CAP_TDR_UI
   if(m->chart==DT_CHART_TDR){build_tdr_chart(m);return;}
 #endif
-#ifdef DT_F1_S21
+#if RF_CAP_TOOLBOX_S21
   if (m->chart==DT_CHART_S21_DB || m->chart==DT_CHART_S21_PHASE
-#ifdef DT_F1_FILTER
+#if RF_CAP_FILTER_UI
       || m->chart==DT_CHART_FILTER
 #endif
       ) { build_s21_chart(m); return; }
@@ -1329,7 +1329,7 @@ static void build_vf(const dt_model_t *m) {
 
 static void build_cable(const dt_model_t *m) {
   if (m->vf_edit) { build_vf(m); return; }
-#ifdef DT_F1_TDR
+#if RF_CAP_TDR_UI
   if(m->chart==DT_CHART_TDR) {
     int y=DT_STATUS_H;
     highlight(y,DT_CABLE_LEN_H,T->accent);
@@ -1540,7 +1540,7 @@ void dt_screen_build(const dt_model_t *m) {
     case DT_SCR_CHECK:    status_bar(m); build_check(m); soft_keys(m); break;
     case DT_SCR_CAL_STEP: build_cal_step(m); break;
     case DT_SCR_CAL_DONE: build_cal_done(m); break;
-#ifdef DT_F1_S21
+#if RF_CAP_TOOLBOX_S21
     case DT_SCR_S21_CAL: build_s21_cal(m); break;
 #endif
     case DT_SCR_ABOUT:    build_about(m); break;

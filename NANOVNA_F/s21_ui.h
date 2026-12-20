@@ -1,10 +1,11 @@
-/* Separate forward transmission workspace. Included in dt_ui.c for F1 only. */
+/* Separate forward transmission workspace. Included in dt_ui.c for enabled targets. */
+#include "../vna_modules/rf_toolbox/rf_capabilities.h"
 static struct {
   freq_t lo,hi;
   uint16_t n,mk;
   uint8_t slot,phase,have,step,busy,calibrated;
   const char *msg;
-#ifdef DT_F1_FILTER
+#if RF_CAP_FILTER_UI
   uint8_t filter,filter_type; /* 0 ordinary chart; 1..4 filter pages; AUTO default */
 #endif
 } T21;
@@ -72,7 +73,7 @@ static bool dt_s21_sweep(bool interrupt) {
   return true;
 }
 static void dt_s21_cal_begin(void) {
-#ifdef DT_F1_FILTER
+#if RF_CAP_FILTER_UI
   T21.filter=0;
 #endif
   T21.have=0;
@@ -106,7 +107,7 @@ static void dt_s21_cal_measure(void) {
   }
   U.dirty=true;
 }
-#ifdef DT_F1_FILTER
+#if RF_CAP_FILTER_UI
 #include "filter_ui.h"
 #endif
 static void dt_s21_model(void) {
@@ -123,7 +124,7 @@ static void dt_s21_model(void) {
     M.items[5]=(dt_item_t){.label="Calibrate S21",.value=m?"OK":"Needed",.value_good=m!=NULL};
     M.items[6]=(dt_item_t){.label="Live chart",.value="dB / phase"};
     M.n_items=7;
-#ifdef DT_F1_FILTER
+#if RF_CAP_FILTER_UI
     fc_uint_unit(a,T21.lo," Hz"); fc_uint_unit(b,T21.hi," Hz");
     M.items[7]=(dt_item_t){.label="Filter Check",.value="Open"};
     M.items[8]=(dt_item_t){.label="Filter type",.value=fc_mode_name(T21.filter_type)};
@@ -149,7 +150,7 @@ static void dt_s21_model(void) {
       M.chart_n=T21.n; M.mk=T21.mk; M.mk_f=dt_s21_freq(T21.mk);
       for (unsigned i=0;i<T21.n;i++) {
         float *v=S21_LIVE[i]; float p=s21_power(v);
-#ifdef DT_F1_FILTER
+#if RF_CAP_FILTER_UI
         if(T21.filter && (!isfinite(p)||!isfinite(v[0])||!isfinite(v[1]))) {
           M.chart_n=0; M.note="Invalid S21 data"; break;
         }
@@ -159,7 +160,7 @@ static void dt_s21_model(void) {
       }
     }
     dt_set_keys("SETUP",DT_KEY_DOWN,DT_KEY_UP,T21.phase?"MAG":"PHASE");
-#ifdef DT_F1_FILTER
+#if RF_CAP_FILTER_UI
     if(T21.filter==1)fc_graph_model();
     else if(T21.filter>=2)fc_result_page();
 #endif
@@ -174,11 +175,11 @@ static void dt_s21_setup_select(void) {
   case 4: { const s21_meta_t *m=s21_get(T21.slot); if (m) { T21.lo=m->lo; T21.hi=m->hi; T21.n=m->points; dt_s21_reset(); } else { T21.msg="No S21 calibration in this slot"; U.dirty=true; } break; }
   case 5: dt_s21_cal_begin(); break;
   case 6:
-#ifdef DT_F1_FILTER
+#if RF_CAP_FILTER_UI
     T21.filter=0;
 #endif
     dt_s21_reset(); dt_go(V_S21_CHART,0); break;
-#ifdef DT_F1_FILTER
+#if RF_CAP_FILTER_UI
   case 7:
     if(T21.n<2 || T21.hi<=T21.lo || T21.hi-T21.lo<(freq_t)(T21.n-1u)){T21.msg="Widen span or reduce points";U.dirty=true;break;}
     T21.filter=1; T21.phase=0; dt_s21_reset(); dt_go(V_S21_CHART,0); break;
@@ -188,14 +189,14 @@ static void dt_s21_setup_select(void) {
   }
 }
 static void dt_s21_move(int dir) {
-#ifdef DT_F1_FILTER
+#if RF_CAP_FILTER_UI
   if(T21.filter>=2)return;
 #endif
   int n=(int)T21.mk+dir; if (n>=0 && n<T21.n) T21.mk=n;
   U.dirty=true;
 }
 static void dt_s21_toggle(void) {
-#ifdef DT_F1_FILTER
+#if RF_CAP_FILTER_UI
   if(T21.filter){T21.filter=T21.filter==4?1:T21.filter+1;U.dirty=true;return;}
 #endif
   T21.phase=!T21.phase; U.dirty=true;

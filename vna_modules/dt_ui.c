@@ -45,13 +45,13 @@ void lcd_set_flip(bool flip);
 #define DT_COAX_IDX      ((DT_CFG_THEME >> 4) % DT_COAX_COUNT)
 
 enum { V_MENU, V_CHECK, V_MULTI, V_GROUPS, V_BANDS, V_CAL_SETUP, V_CAL_STEP, V_CAL_DONE, V_SETTINGS, V_ABOUT, V_SAVED, V_TUNE, V_KEYPAD, V_CHART, V_CABLE, V_HELP, V_CABLE_TBL, V_COAXT, V_ADV
-#ifdef DT_F1_S21
+#if RF_CAP_TOOLBOX_S21
 , V_S21_SETUP, V_S21_CAL, V_S21_CHART
 #endif
-#ifdef DT_F1_USB
+#if RF_CAP_PC_LINK
 , V_PC_LINK
 #endif
-#ifdef DT_F1_TDR
+#if RF_CAP_TDR_UI
 , V_TDR_SETUP, V_TDR_GRAPH
 #endif
 };
@@ -94,13 +94,13 @@ enum { M_CHECK, M_MULTI, M_TUNE, M_SWR, M_CABLE, M_SAVED, M_CAL, M_ADV, M_SETTIN
 #define DT_TOOLS_TITLE "ADVANCED"
 #endif
 enum { A_SMITH, A_RX, A_COAXT,
-#ifdef DT_F1_TDR
+#if RF_CAP_TDR_UI
  A_TDR,
 #endif
-#ifdef DT_F1_S21
+#if RF_CAP_TOOLBOX_S21
  A_S21,
 #endif
-#ifdef DT_F1_USB
+#if RF_CAP_PC_LINK
  A_PC_LINK,
 #endif
  A_COUNT };   // the SWR Chart is on the main menu: an SWR curve is a beginner's view too
@@ -202,7 +202,7 @@ static const dt_calrange_t dt_cal_ranges[] = {
 #define DT_CAL_PRESETS 3
 #endif
 
-#ifdef DT_F1_TDR
+#if RF_CAP_TDR_UI
 #define DT_CAL_CHOICES (DT_CAL_PRESETS+1)
 #else
 #define DT_CAL_CHOICES DT_CAL_PRESETS
@@ -359,7 +359,7 @@ static int dt_cal_row_state(int row) {
   if (row<DT_CAL_PRESETS) { slot=dt_cal_ranges[row].slot; lo=dt_cal_ranges[row].lo; hi=dt_cal_ranges[row].hi; }
   else {
     slot=DT_CAL_BAND_SLOT;
-#ifdef DT_F1_TDR
+#if RF_CAP_TDR_UI
     if (row==DT_CAL_PRESETS) { lo=DT_TDR_WIDE_LO; hi=DT_TDR_WIDE_HI; }
     else
 #endif
@@ -384,7 +384,7 @@ static bool dt_cx_vf_ok(void);
 static void dt_go(uint8_t view, uint8_t sel) {
   if (view != U.view) DT_LOG("view %d -> %d", U.view, view);
   if (U.view == V_TUNE && view != V_TUNE && view != V_KEYPAD && view != V_HELP) dt_tune_leave();   // keypad and help stay in Tune Mode
-#ifdef DT_F1_TDR
+#if RF_CAP_TDR_UI
   if (U.view==V_CAL_SETUP || view==V_CAL_SETUP) U.del_armed=0;
   if (U.view==V_CAL_DONE && view!=V_CAL_DONE && view!=V_CAL_STEP && U.cal_range==DT_CAL_PRESETS && dt_is_wide_sol(&current_props)) {
     if (dt_band>=0) dt_select_band(dt_band);
@@ -399,7 +399,7 @@ static void dt_go(uint8_t view, uint8_t sel) {
   U.dirty = true;
 }
 
-#ifdef DT_F1_S21
+#if RF_CAP_TOOLBOX_S21
 static void dt_set_keys(const char *, const char *, const char *, const char *);
 #include "../NANOVNA_F/s21_ui.h"
 #endif
@@ -409,7 +409,7 @@ static void dt_set_keys(const char *a, const char *b, const char *c, const char 
   M.keys[0] = a; M.keys[1] = b; M.keys[2] = c; M.keys[3] = d; M.keys[4] = NULL;
 }
 
-#ifdef DT_F1_TDR
+#if RF_CAP_TDR_UI
 #include "../NANOVNA_F/tdr_ui.h"
 #endif
 
@@ -557,13 +557,13 @@ static const char *const dt_adv_notes[] = {
   "Impedance on the Smith chart, with the 2:1 circle and a marker.",
   "Resistance and reactance across the band, with a marker.",
   "A cable's impedance (Z0) from open and shorted readings, and its VF if you know the length.",
-#ifdef DT_F1_TDR
+#if RF_CAP_TDR_UI
   "Locate reflections with calibrated PORT 1 S11.",
 #endif
-#ifdef DT_F1_S21
+#if RF_CAP_TOOLBOX_S21
   "Forward transmission: filter response, loss and phase.",
 #endif
-#ifdef DT_F1_USB
+#if RF_CAP_PC_LINK
   "USB CDC remote S11 and S21. Local sweeps paused; no calibration writes.",
 #endif
 };
@@ -572,15 +572,15 @@ _Static_assert(sizeof dt_adv_notes / sizeof dt_adv_notes[0] == A_COUNT, "one not
 // Help pages: '#' starts a heading line, '\n' a new paragraph
 static const char *dt_help_text(uint8_t view) {
   switch (view) {
-#ifdef DT_F1_S21
+#if RF_CAP_TOOLBOX_S21
   case V_S21_CHART:
-#ifdef DT_F1_FILTER
+#if RF_CAP_FILTER_UI
     if(T21.filter)return "#FILTER CHECK\nS21 Setup: AUTO/LPF/HPF/BPF/BRF. GRAPH/RESULTS/WIDTHS/DETAIL.\nRelative to peak (BRF: weaker side). N/A: missing/ambiguous cuts. Calibrate for loss.";
 #endif
     /* fall through */
   case V_S21_SETUP: return "#S21 TRANSMISSION\nDUT between ports 1 and 2. Calibrate range/slot: two 50 ohm loads for ISOLATION, then THRU.\nGain/loss in dB; phase wraps at 180 deg. RAW is uncalibrated. Forward only.";
 #endif
-#ifdef DT_F1_TDR
+#if RF_CAP_TDR_UI
   case V_TDR_SETUP: case V_TDR_GRAPH: return "#TDR AUTO\nCOAX/CUSTOM sets VF. PORT 1; MEASURE uses saved HF/VHF/ULTRA SOL.\nVIEW: band; jog/tap: marker; PEAK: max. ZOOM resweeps once, then narrows. BACK: full view.\nULTRA experimental. Aliasing: compare OVERVIEW. No echo does not prove cable ends. Open/short look alike. Estimates not accuracy. Never connect live RF.";
 #endif
   case V_ADV:      return "#" DT_TOOLS_TITLE "\nSmith and R + jX with markers; Coax Test measures impedance.\n"
@@ -639,13 +639,13 @@ static void dt_build_model(void) {
   M.z75 = (DT_CFG_FLAGS & DT_FLAG_Z75) != 0;
   M.help = dt_help_text(U.view) != NULL;
   switch (U.view) {
-#ifdef DT_F1_S21
+#if RF_CAP_TOOLBOX_S21
   case V_S21_SETUP: case V_S21_CAL: case V_S21_CHART: dt_s21_model(); break;
 #endif
-#ifdef DT_F1_TDR
+#if RF_CAP_TDR_UI
   case V_TDR_GRAPH: dt_tdr_model(); break;
 #endif
-  #ifdef DT_F1_USB
+  #if RF_CAP_PC_LINK
   case V_PC_LINK:
     M.screen = DT_SCR_HELP; M.title = "PC LINK"; M.help=0;
     M.note = F1_USB_NOTE;
@@ -694,13 +694,13 @@ static void dt_build_model(void) {
   }
   case V_ADV: {
     static const char *const labels[A_COUNT] = {"Smith Chart", "R + jX Chart", "Coax Test"
-#ifdef DT_F1_TDR
+#if RF_CAP_TDR_UI
     , "TDR Analyzer"
 #endif
-#ifdef DT_F1_S21
+#if RF_CAP_TOOLBOX_S21
     , "Transmission S21"
 #endif
-#ifdef DT_F1_USB
+#if RF_CAP_PC_LINK
     , "PC Link (USB)"
 #endif
     };
@@ -709,13 +709,13 @@ static void dt_build_model(void) {
     for (int i = 0; i < A_COUNT; i++) M.items[i].label = labels[i];
     M.items[A_SMITH].value = M.items[A_RX].value = dt_band >= 0 ? dt_bands[dt_band].name : NULL;
     M.items[A_COAXT].value = "Z0, VF";
-#ifdef DT_F1_S21
+#if RF_CAP_TOOLBOX_S21
     M.items[A_S21].value = "dB, phase";
 #endif
-#ifdef DT_F1_USB
+#if RF_CAP_PC_LINK
     M.items[A_PC_LINK].value = "USB CDC";
 #endif
-#ifdef DT_F1_TDR
+#if RF_CAP_TDR_UI
     M.items[A_TDR].value = "Distance to fault";
 #endif
     M.n_items = A_COUNT;
@@ -831,7 +831,7 @@ static void dt_build_model(void) {
     M.n_items = DT_CAL_CHOICES;
     if (dt_band >= 0) { M.items[DT_CAL_CHOICES].label = "This band only"; M.items[DT_CAL_CHOICES].value = dt_bands[dt_band].name; M.n_items = DT_CAL_CHOICES + 1; }
     M.note = "You need the OPEN, SHORT and LOAD from the kit. Takes about a minute, and every band in the range is then ready to measure.";
-#ifdef DT_F1_TDR
+#if RF_CAP_TDR_UI
     M.items[DT_CAL_PRESETS].label="TDR ULTRA (slot 4)";
     M.items[DT_CAL_PRESETS].value="45-1300 MHz";
     if(U.sel==DT_CAL_PRESETS) M.note="Experimental wide SOL. Replaces This band only SOL in slot 4. Other slots unchanged.";
@@ -848,12 +848,12 @@ static void dt_build_model(void) {
       if(i==U.sel && i<DT_CAL_PRESETS)
         M.note=state==1?"Saved SOL for this range. Recalibrate after changing cables.":state==2?"STARTER: approximate. Calibrate with your kit.":"NO CAL for this preset. Use OPEN, SHORT and LOAD.";
     }
-#ifdef DT_F1_TDR
+#if RF_CAP_TDR_UI
     if(U.del_armed && U.cal_range==U.sel) { M.items[U.sel].value_good=0; M.items[U.sel].value_warn=1; }
 #endif
 #endif
     dt_set_keys("MENU", "UP", "DOWN", "START");
-#ifdef DT_F1_TDR
+#if RF_CAP_TDR_UI
     if(U.del_armed && U.cal_range==U.sel) M.keys[3]="CONFIRM";
 #endif
     break;
@@ -1013,7 +1013,7 @@ static void dt_build_model(void) {
     dt_set_keys(U.chart_adv ? "BACK" : "MENU", DT_KEY_DOWN, DT_KEY_UP, "CHART");
     break;
   }
-  #ifdef DT_F1_TDR
+  #if RF_CAP_TDR_UI
   case V_TDR_SETUP:
   #endif
   case V_CABLE: {
@@ -1051,7 +1051,7 @@ static void dt_build_model(void) {
     if (!U.cab_pick && !U.vf_edit) M.keys[4] = "MEASURE";
 #endif
     M.key_wide_last = 1;
-#ifdef DT_F1_TDR
+#if RF_CAP_TDR_UI
     if(U.view==V_TDR_SETUP) {
       bool hf=dt_tdr_sol(TDR_HF)!=NULL, vhf=dt_tdr_sol(TDR_VHF)!=NULL, ultra=dt_tdr_sol(TDR_ULTRA)!=NULL;
       static char status[64];
@@ -1129,7 +1129,7 @@ static void dt_build_model(void) {
   }
   case V_KEYPAD:
     M.screen = DT_SCR_KEYPAD; M.title = U.kp_target ? "ENTER TARGET" : "ENTER FREQUENCY";
-#ifdef DT_F1_S21
+#if RF_CAP_TOOLBOX_S21
     if (U.kp_target>=2) { M.title=U.kp_target==2?"S21 START":"S21 STOP"; M.kp_text=U.kp; M.kp_err=U.kp_err; dt_set_keys("BACK","kHz","MHz",NULL); break; }
 #endif
     M.kp_text = U.kp;
@@ -1220,7 +1220,7 @@ bool dt_ui_draw(uint16_t redraw) {
       U.dirty=true;
   }
 #endif
-#ifdef DT_F1_TDR
+#if RF_CAP_TDR_UI
   /* A TDR snapshot uses a different grid from the restored S11 state.
    * Do not publish it as an ordinary S11 analyzer result. */
   if (U.view==V_TDR_SETUP || U.view==V_TDR_GRAPH) {
@@ -1228,7 +1228,7 @@ bool dt_ui_draw(uint16_t redraw) {
     return true;
   }
 #endif
-#ifdef DT_F1_S21
+#if RF_CAP_TOOLBOX_S21
   if (U.view==V_S21_CHART) {
     if (redraw & REDRAW_PLOT) U.dirty=true;
     if (U.dirty) dt_render();
@@ -1336,7 +1336,7 @@ static void dt_cal_begin(uint8_t range) {
   if (range < DT_CAL_PRESETS) {
     lo = dt_cal_ranges[range].lo; hi = dt_cal_ranges[range].hi;
     strcpy(dt_cal_name, dt_cal_ranges[range].name);
-#ifdef DT_F1_TDR
+#if RF_CAP_TDR_UI
   } else if(range==DT_CAL_PRESETS) {
     lo=DT_TDR_WIDE_LO; hi=DT_TDR_WIDE_HI; strcpy(dt_cal_name,"TDR ULTRA");
 #endif
@@ -1654,9 +1654,9 @@ static int dt_list_len(void) {
   switch (U.view) {
     case V_MENU:      return M_COUNT;
     case V_ADV:       return A_COUNT;
-#ifdef DT_F1_S21
+#if RF_CAP_TOOLBOX_S21
     case V_S21_SETUP:
-#ifdef DT_F1_FILTER
+#if RF_CAP_FILTER_UI
       return 9;
 #else
       return 7;
@@ -1757,12 +1757,12 @@ static void dt_back(void) {
     case V_ABOUT:     dt_go(V_SETTINGS, S_ABOUT); break;
     case V_SAVED:     dt_go(V_MENU, M_SAVED); break;
     case V_TUNE:      dt_go(V_MENU, M_TUNE); break;
-#ifdef DT_F1_S21
+#if RF_CAP_TOOLBOX_S21
     case V_S21_SETUP: dt_go(V_ADV,A_S21); break;
     case V_S21_CAL: case V_S21_CHART: dt_go(V_S21_SETUP,0); break;
 #endif
     case V_KEYPAD:
-#ifdef DT_F1_S21
+#if RF_CAP_TOOLBOX_S21
       if (U.kp_target>=2) { dt_go(V_S21_SETUP,U.kp_target-2); break; }
 #endif
       dt_go(U.kp_target ? V_CHECK : V_TUNE, 0); break;
@@ -1771,7 +1771,7 @@ static void dt_back(void) {
       else             dt_go(V_MENU, M_SWR);
       break;
     case V_ADV:       dt_go(V_MENU, M_ADV); break;
-#ifdef DT_F1_TDR
+#if RF_CAP_TDR_UI
     case V_TDR_SETUP:
       if (U.vf_edit) { U.vf_edit=0; U.vf_err=0; U.dirty=true; break; }
       if (U.cab_pick) { dt_coax_close(); break; }
@@ -2008,7 +2008,7 @@ static freq_t dt_kp_value(uint32_t unit) {
 
 static void dt_kp_enter(uint32_t unit) {
   freq_t f = dt_kp_value(unit);
-#ifdef DT_F1_S21
+#if RF_CAP_TOOLBOX_S21
   if (U.kp_target>=2) {
     int which=U.kp_target-2;
     if (!U.kp[0]) { dt_go(V_S21_SETUP,which); return; }
@@ -2083,12 +2083,12 @@ static void dt_select(void) {
       case M_ADV:      dt_go(V_ADV, 0); break;
     }
     break;
-#ifdef DT_F1_S21
+#if RF_CAP_TOOLBOX_S21
   case V_S21_SETUP: dt_s21_setup_select(); break;
   case V_S21_CHART: dt_s21_toggle(); break;
   case V_S21_CAL: if (T21.step==2) { dt_s21_reset(); dt_go(V_S21_CHART,0); } else dt_s21_cal_measure(); break;
 #endif
-#ifdef DT_F1_TDR
+#if RF_CAP_TDR_UI
   case V_TDR_SETUP:
     if(U.vf_edit)dt_vf_fire(U.vf_key);
     else if(U.cab_pick)dt_coax_choose(U.cab_pick_sel);
@@ -2097,13 +2097,13 @@ static void dt_select(void) {
   case V_TDR_GRAPH: dt_tdr_toggle(); break;
 #endif
   case V_ADV:
-#ifdef DT_F1_TDR
+#if RF_CAP_TDR_UI
     if(U.sel==A_TDR){dt_tdr_open();break;}
 #endif
-#ifdef DT_F1_USB
+#if RF_CAP_PC_LINK
     if (U.sel==A_PC_LINK) { dt_go(V_PC_LINK,0); break; }
 #endif
-#ifdef DT_F1_S21
+#if RF_CAP_TOOLBOX_S21
     if (U.sel==A_S21) { dt_s21_open(); break; }
 #endif
     if (U.sel == A_COAXT) { U.cx_step = 0; U.cx_err = 0; if (!U.cx_lstep) U.cx_lstep = 1; dt_go(V_COAXT, 0); }
@@ -2122,7 +2122,7 @@ static void dt_select(void) {
   }
   case V_BANDS:     dt_open_band(dt_groups[U.group].first + U.sel); break;
   case V_CAL_SETUP:
-#ifdef DT_F1_TDR
+#if RF_CAP_TDR_UI
     if(U.sel>=DT_CAL_PRESETS) {
       const properties_t *p=get_properties(DT_TDR_WIDE_SLOT);
       bool conflict=p && ((U.sel==DT_CAL_PRESETS)!=dt_is_wide_sol(p));
@@ -2196,16 +2196,16 @@ static void dt_select(void) {
 
 static bool dt_cable_selector_view(void) {
   return U.view==V_CABLE
-#ifdef DT_F1_TDR
+#if RF_CAP_TDR_UI
     || U.view==V_TDR_SETUP
 #endif
   ;
 }
 static void dt_move(int dir) {
-#ifdef DT_F1_TDR
+#if RF_CAP_TDR_UI
   if(U.view==V_TDR_GRAPH){dt_tdr_move(dir);return;}
 #endif
-#ifdef DT_F1_S21
+#if RF_CAP_TOOLBOX_S21
   if (U.view==V_S21_CHART) { dt_s21_move(dir); return; }
 #endif
   if (U.view == V_TUNE) { dt_tune_move(dir); return; }
@@ -2269,7 +2269,7 @@ static void dt_move(int dir) {
 // Soft key k pressed on the current view
 static void dt_key(int k) {
   switch (U.view) {
-#ifdef DT_F1_TDR
+#if RF_CAP_TDR_UI
   case V_TDR_GRAPH:
     if (k == 0) {
       dt_back();
@@ -2288,10 +2288,10 @@ static void dt_key(int k) {
     }
     break;
 #endif
-#ifdef DT_F1_S21
+#if RF_CAP_TOOLBOX_S21
   case V_S21_CAL: if (k==0) dt_back(); else if (k==1) dt_select(); break;
   case V_S21_CHART:
-#ifdef DT_F1_FILTER
+#if RF_CAP_FILTER_UI
     if(T21.filter>=2){if(k==0)dt_back();else if(k==1)dt_s21_toggle();break;}
 #endif
     if (k==0) dt_back(); else if (k==1) dt_s21_move(-1); else if (k==2) dt_s21_move(1); else if (k==3) dt_s21_toggle(); break;
@@ -2365,7 +2365,7 @@ static void dt_key(int k) {
     if (k == 2) { dt_band_step(1); U.mk_set = 0; }
     if (k == 3) { U.chart = (U.chart + 1) % DT_CHART_COUNT; U.dirty = true; }
     break;
-#ifdef DT_F1_TDR
+#if RF_CAP_TDR_UI
   case V_TDR_SETUP:
     if(!U.vf_edit&&!U.cab_pick) {
       if(k==0)dt_back();else if(k==1)dt_coax_open();else if(k==2)dt_vf_open();else if(k==3)dt_tdr_capture();
@@ -2402,7 +2402,7 @@ static void dt_key(int k) {
     break;
   case V_KEYPAD:
     if (k == 0) dt_back();
-#ifdef DT_F1_S21
+#if RF_CAP_TOOLBOX_S21
     else if (U.kp_target>=2) { if (k==1) dt_kp_enter(1000); if (k==2) dt_kp_enter(1000000); }
 #endif
     else if (U.kp_target) {                        // BACK, RESET, kHz, MHz
@@ -2521,10 +2521,10 @@ static void dt_touch(int lx, int ly) {
     if (y >= DT_CABLE_COAX_Y && y < DT_CABLE_COAX_Y + DT_CHECK_ROW_H) { dt_coax_open(); return; }
   }
   if (U.view == V_KEYPAD) { char c = dt_kp_key_at(x, y); if (c) dt_kp_press(c); }
-#ifdef DT_F1_S21
+#if RF_CAP_TOOLBOX_S21
   if (U.view==V_S21_CHART) { dt_build_model(); if(M.screen!=DT_SCR_CHART)return; int i=dt_chart_hit(&M,x,y); if (i>=0) { T21.mk=i; U.dirty=true; } return; }
 #endif
-#ifdef DT_F1_TDR
+#if RF_CAP_TDR_UI
   if(U.view==V_TDR_GRAPH){dt_build_model();int i=dt_chart_hit(&M,x,y);if(i>=0){TD.curve[TD.view].mk=i;U.dirty=true;}return;}
 #endif
   if (U.view == V_CHART) {                         // tap the chart: marker there

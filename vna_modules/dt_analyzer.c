@@ -14,6 +14,7 @@
  * any later version.
  */
 #ifdef __DT_ANALYZER__
+#include "rf_toolbox/rf_capabilities.h"
 
 //------------------------------------------------------------------------------
 // Band presets (ITU Region 2 / US base edges). Menu groups: see DT_BAND_* in
@@ -406,7 +407,7 @@ void dt_enter(void) {
   plot_set_measure_mode(MEASURE_DT_ANALYZER);
 }
 
-#ifdef DT_F1_TDR
+#if RF_CAP_TDR_UI
 /* Wide SOL is deliberately reserved for the exact TDR grid, not ordinary interpolated measurements. */
 #define DT_TDR_WIDE_LO 45000000U
 #define DT_TDR_WIDE_HI 1300000000U
@@ -422,7 +423,7 @@ static int dt_find_cal_slot(freq_t lo, freq_t hi) {
   for (int id = 0; id < SAVEAREA_MAX; id++) {
     const properties_t *p = get_properties(id);
     if (p == NULL || !(p->_cal_status & CALSTAT_APPLY)) continue;
-#ifdef DT_F1_TDR
+#if RF_CAP_TDR_UI
     if (id==DT_TDR_WIDE_SLOT && dt_is_wide_sol(p)) continue;
 #endif
     if (p->_cal_frequency0 > lo || p->_cal_frequency1 < hi) continue;
@@ -580,7 +581,7 @@ int dt_band_cal_slot(int b) {
 int dt_any_cal_slot(void) {
   for (int id = 0; id < SAVEAREA_MAX; id++) {
     const properties_t *p = get_properties(id);
-    #ifdef DT_F1_TDR
+    #if RF_CAP_TDR_UI
     if (id==DT_TDR_WIDE_SLOT && dt_is_wide_sol(p)) continue;
 #endif
     if (p && (p->_cal_status & CALSTAT_APPLY)) return id;

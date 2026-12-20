@@ -4,6 +4,7 @@
  */
 #pragma once
 #include <stdint.h>
+#include "../vna_modules/rf_toolbox/rf_capabilities.h"
 
 typedef struct { float re, im; } cf_t;
 typedef struct {
@@ -23,6 +24,6 @@ float rf_level_db(const cf_t *z, uint32_t nsamp);   /* signal level, dB below fu
 int  rf_v3_lmx(void);                     /* 1: LMX2572-type synthesizers, 0: MAX2870-type (known after rf_init) */
 #endif
 
-#ifdef DT_F1_S21
+#if RF_CAP_TOOLBOX_S21
 int rf_measure_s21(cf_t *g, uint32_t nsamp);
 #endif

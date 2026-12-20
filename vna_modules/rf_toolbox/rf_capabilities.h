@@ -1,0 +1,45 @@
+/* RF Toolbox build-time capabilities, GPL-3.0-or-later.
+ * Legacy switches are inputs only. Do not infer a Toolbox feature solely from
+ * the board name or from the presence of a connector/receiver. */
+#pragma once
+
+#define RF_CAP_S11 1
+#if defined(DT_F1_S21) || defined(NANOVNA_F303)
+#define RF_CAP_S21_VECTOR 1
+#else
+#define RF_CAP_S21_VECTOR 0
+#endif
+#ifdef DT_F1_S21
+#define RF_CAP_TOOLBOX_S21 1
+#define RF_CAP_S21_STORAGE 1
+#else
+#define RF_CAP_TOOLBOX_S21 0
+#define RF_CAP_S21_STORAGE 0
+#endif
+#if defined(DT_F1_FILTER) && RF_CAP_TOOLBOX_S21
+#define RF_CAP_FILTER_UI 1
+#else
+#define RF_CAP_FILTER_UI 0
+#endif
+#ifdef DT_F1_TDR
+#define RF_CAP_TDR_UI 1
+#else
+#define RF_CAP_TDR_UI 0
+#endif
+#ifdef DT_F1_USB
+#define RF_CAP_PC_LINK 1
+#else
+#define RF_CAP_PC_LINK 0
+#endif
+#if RF_CAP_PC_LINK || defined(NANOVNA_F303)
+#define RF_CAP_USB_CDC 1
+#else
+#define RF_CAP_USB_CDC 0
+#endif
+/* Existing calibration storage, not a certification of address safety. */
+#define RF_CAP_S11_STORAGE 1
+#if RF_CAP_TOOLBOX_S21 || RF_CAP_TDR_UI
+#define RF_CAP_CHART_POINTS 201
+#else
+#define RF_CAP_CHART_POINTS 101
+#endif
