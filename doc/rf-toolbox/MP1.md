@@ -27,6 +27,11 @@ The checks build a **committed** ref in temporary detached worktrees. The rc4
 target always resolves to frozen commit 1f1ccd2c; f1 builds the selected
 BAT4-based development commit. For controlled MP0 comparisons with a fixed
 H4 display/build version macro, pass `--h4-version v0.4.0-BAT4`.
+For reproducible timestamps the runner uses the selected commit timestamp as
+`SOURCE_DATE_EPOCH` (UTC). For cross-commit comparisons use the same
+`--source-date-epoch`. The MP0 inherited H4 image contains
+`Build Time: Dec 19 2026 - 23:06:06` (UTC workspace), so the exact MP0
+comparison uses `--source-date-epoch 1797721566`.
 The current F1 image marker gate is BAT4-specific; deliberate version changes
 require reviewing that gate. Use `--ref <commit>` to repeat a baseline.
 Choose a new/empty evidence directory per target. The outputs are logs, a

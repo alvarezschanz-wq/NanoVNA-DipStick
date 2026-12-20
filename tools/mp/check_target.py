@@ -188,6 +188,7 @@ def main():
     parser.add_argument("--out", required=True, type=Path, help="new/empty evidence directory")
     parser.add_argument("--jobs", default=2, type=int)
     parser.add_argument("--h4-version", help="fix only H4 version macro for controlled code comparison")
+    parser.add_argument("--source-date-epoch", type=int, help="fix compiler build timestamp for cross-commit comparison (default: commit timestamp)")
     args = parser.parse_args()
     if args.jobs < 1:
         parser.error("--jobs must be positive")
@@ -195,6 +196,12 @@ def main():
         parser.error("rc4 target is frozen to the RC4 commit")
     ref = RC4 if args.target == "rc4" else args.ref or "HEAD"
     commit = output("git", "rev-parse", f"{ref}^{{commit}}")
+    epoch = args.source_date_epoch if args.source_date_epoch is not None else int(output("git", "show", "-s", "--format=%ct", commit))
+    if epoch < 0:
+        parser.error("--source-date-epoch must be nonnegative")
+    # H4 main.c embeds __DATE__ and __TIME__. GCC honors SOURCE_DATE_EPOCH.
+    os.environ["SOURCE_DATE_EPOCH"] = str(epoch)
+    os.environ["TZ"] = "UTC"
     evidence = args.out.resolve()
     if evidence.exists() and any(evidence.iterdir()):
         parser.error("--out must be new or empty")
@@ -203,7 +210,7 @@ def main():
     metrics = {"target": args.target, "commit": commit, "baseline_bat4": BAT4,
                "arm_compiler": output("arm-none-eabi-gcc", "--version").splitlines()[0],
                "host_compiler": output("gcc", "--version").splitlines()[0],
-               "h4_version_override": args.h4_version, "status": "FAIL"}
+               "h4_version_override": args.h4_version, "source_date_epoch": epoch, "status": "FAIL"}
     try:
         if "xPack GNU Arm Embedded GCC" not in metrics["arm_compiler"] or "14.2.1 20241119" not in metrics["arm_compiler"]:
             raise RuntimeError("use verified xPack 14.2.1-1.1 toolchain")
