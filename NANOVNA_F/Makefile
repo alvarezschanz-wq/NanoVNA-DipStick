@@ -72,7 +72,7 @@ test-fonts: build/dt_fonts_f1.c
 	python3 ../tools/pc/pack_f1_fonts.py ../NANOVNA_F_V2/dt_fonts_x15.c build/dt_fonts_f1.c
 
 dipstick: $(DS_OUT).bin
-$(DS_OUT).elf: Makefile $(DS_LINK) $(DS_SRCS) f_shim.h si5351_f.h ../NANOVNA_F_V2/hw.h ../NANOVNA_F_V2/rf.h ../NANOVNA_F_V2/link_revc.ld ../vna_modules/dt_ui.c ../vna_modules/dt_analyzer.c s21_math.h s21_store.h s21_ui.h usb_cdc.h pc_protocol.h pc_rf.h filter_math.h filter_ui.h tdr_math.h tdr_ui.h battery_f1.h battery_hw.inc ../vna_modules/dt_screens.h
+$(DS_OUT).elf: Makefile $(DS_LINK) $(DS_SRCS) f_shim.h si5351_f.h ../NANOVNA_F_V2/hw.h ../NANOVNA_F_V2/rf.h ../NANOVNA_F_V2/link_revc.ld ../vna_modules/dt_ui.c ../vna_modules/dt_analyzer.c s21_math.h s21_store.h s21_ui.h usb_cdc.h pc_protocol.h pc_rf.h filter_math.h ../vna_modules/rf_toolbox/filter_math.h filter_ui.h tdr_math.h ../vna_modules/rf_toolbox/tdr_math.h tdr_ui.h battery_f1.h battery_hw.inc ../vna_modules/dt_screens.h
 	@mkdir -p build
 	@mkdir -p $(DS_OUT).objects
 	@set -e; for src in $(DS_SRCS); do \

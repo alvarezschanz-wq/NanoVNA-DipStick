@@ -53,4 +53,16 @@ when the commits are published by the maintainer.
 
 The publication manifest in `verification/publication-files.sha256` belongs
 to the BAT4 release snapshot. Verify it on that tag, not against this changing
-development branch; do not rewrite historical publication checksums. 
+development branch; do not rewrite historical publication checksums.
+
+## MP1b: mathematical kernel
+
+`vna_modules/rf_toolbox/filter_math.h` and
+`vna_modules/rf_toolbox/tdr_math.h` are the original BAT4 algorithm headers,
+moved byte-for-byte. The old include paths in `NANOVNA_F/` forward to these
+files, preserving firmware and existing host tests. The F1 Makefile depends
+on the common originals so a common header edit invalidates the application
+build. No new object files, storage, flags, drivers, or UI features. No
+algorithmic changes (including the nominal uniform frequency grid assumptions).
+The next stage will introduce capability guards and effective frequency
+contracts only after review and F1 validation.
