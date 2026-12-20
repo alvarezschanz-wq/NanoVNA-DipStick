@@ -321,6 +321,14 @@ static bool sweep(bool break_on_operation) {
                                              {cal_data[2][i][0], cal_data[2][i][1]}}, sizeof c);
       else cal_interpolate(f, c);
       apply_error_term(d, c);
+#ifdef DT_FV3
+      /* F3 post-SOL phase convention, adapted from Dude Tested's
+       * upstream fae7283099375adb0a82a35c742ed80d4a9ea947 (issue #53).
+       * Keep raw readings and stored SOL terms in the receiver's mirrored
+       * convention; only the corrected S11 becomes the physical orientation.
+       * This deliberately excludes F1 and both F2 revisions. */
+      d[1] = -d[1];
+#endif
     }
     measured[0][i][0] = d[0]; measured[0][i][1] = d[1];
     if (break_on_operation) {
@@ -659,7 +667,7 @@ int main(void) {
   int rf = rf_init();
   if (!(rf & RF_ADC_RUNNING)) stop("Receiver sampling did not start", "Please report this.");
 #ifdef DT_FV3                               // never run on a real unit: say what was found, for reports
-  text(LCD_W / 2, 440, &dt_font_body, C_MUTED, C_BG, 1, "Experimental build for the NanoVNA-F V3");
+  text(LCD_W / 2, 440, &dt_font_body, C_MUTED, C_BG, 1, "F3 V0.3-MP2a - experimental S11");
   text(LCD_W / 2, 466, &dt_font_body, C_TEXT, C_BG, 1, rf_v3_lmx() ? "Synthesizers: LMX type" : "Synthesizers: MAX type");
   if (!(rf & RF_SI5351_FOUND)) text(LCD_W / 2, 492, &dt_font_body, C_BAD, C_BG, 1, "Signal source does not answer");
   delay_ms(3000);

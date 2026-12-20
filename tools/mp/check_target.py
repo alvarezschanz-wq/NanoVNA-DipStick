@@ -176,6 +176,15 @@ def build_and_test(target, source, evidence, jobs, metrics, h4_version):
             if b"ALL PASSED: 0 failure(s)" not in (evidence / "storage.log").read_bytes():
                 raise RuntimeError("storage simulator did not report PASS")
         elif target == "fv3":
+            # MP2a checks execute the production sweep with synthetic RF and
+            # verify candidate structure; older refs remain buildable.
+            if (source / "tools/mp/test_fv3_s11.py").exists():
+                run([sys.executable, source / "tools/mp/test_fv3_s11.py"], source,
+                    evidence / "fv3-s11-native.log")
+                run([sys.executable, source / "tools/mp/test_fv3_image.py"], source,
+                    evidence / "fv3-image-tests.log")
+                run([sys.executable, source / "tools/pc/check_fv3_mp2a_image.py", image], source,
+                    evidence / "fv3-image-check.log")
             run(["make", "-C", directory, "v3check"], source, evidence / "v3check-build.log")
             for variant in (0, 1):
                 for f in (50000, 23500000, 135000000, 3000000000):
