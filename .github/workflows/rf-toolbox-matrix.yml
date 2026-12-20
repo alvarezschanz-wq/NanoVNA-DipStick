@@ -1,0 +1,57 @@
+# RF Toolbox development only. Old H/Lite workflow is retained unchanged.
+name: RF Toolbox regression matrix
+on:
+  push:
+    branches: [rf-toolbox, 'experimental/**']
+  pull_request:
+    branches: [rf-toolbox, 'experimental/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  baseline:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        target: [rc4, f1, fv2d, fv2c, fv3, h4]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Install pinned ARM compiler
+        run: |
+          tools/mp/install_toolchain.sh "$RUNNER_TEMP/toolchain"
+          echo "$RUNNER_TEMP/toolchain/xpack-arm-none-eabi-gcc-14.2.1-1.1/bin" >> "$GITHUB_PATH"
+
+      - name: Test the regression policy
+        run: python3 tools/mp/test_check_target.py
+
+      - name: Compile and run regression checks (no flash)
+        run: tools/mp/check_target.py "${{ matrix.target }}" --out "$RUNNER_TEMP/mp-evidence" --jobs 2
+
+      - name: Report results
+        if: always()
+        shell: bash
+        run: |
+          if [[ -f "$RUNNER_TEMP/mp-evidence/metrics.json" ]]; then
+            echo '### Baseline metrics' >> "$GITHUB_STEP_SUMMARY"
+            echo '```json' >> "$GITHUB_STEP_SUMMARY"
+            cat "$RUNNER_TEMP/mp-evidence/metrics.json" >> "$GITHUB_STEP_SUMMARY"
+            echo '```' >> "$GITHUB_STEP_SUMMARY"
+            if grep -q PASS_WITH_KNOWN_H4_GOLDEN_FAIL "$RUNNER_TEMP/mp-evidence/metrics.json"; then
+              echo '::warning::H4 original golden still differs in five pre-existing screens. Exact MP0 fingerprints unchanged. Not validated for installation.'
+            fi
+          fi
+
+      - name: Keep logs, metrics and maps only (not firmware)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mp-${{ matrix.target }}
+          path: "${{ runner.temp }}/mp-evidence/"
+          retention-days: 14

@@ -1,5 +1,7 @@
 # Build and installation — RF Toolbox V0.4-BAT4 (experimental)
 
+> Multiplatform development: see [MP1 regression builds](doc/rf-toolbox/MP1.md). This original BAT4 release guide and its checksum manifest describe the frozen BAT4 tag; the development branch is **not** a release. Do not install H4 baseline images.
+
 This experimental source snapshot based on the locally tested BAT3 (derived from the published RC4) targets only the first-generation NanoVNA-F (STM32F103VE). Do not use a root-level H/H4 build or the F V2 build. Preserve the original bootloader, existing calibration areas and a known-good backup image. Do not perform a mass erase, change option bytes or use `update.all`.
 
 ## Ubuntu / WSL
