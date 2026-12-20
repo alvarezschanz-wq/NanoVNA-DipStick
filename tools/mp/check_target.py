@@ -146,6 +146,8 @@ def build_and_test(target, source, evidence, jobs, metrics, h4_version):
 
     if target in ("f1", "rc4"):
         targets = (["test-battery"] if target == "f1" else []) + F1_TESTS
+        if target == "f1" and (source / "tools/mp/test_capabilities.py").exists():
+            targets.append("test-rf-contract")
         run(["make", "-C", directory, f"-j{jobs}", "-k", *targets],
             source, evidence / "f1-native.log")
     else:

@@ -23,7 +23,7 @@ static const properties_t *dt_tdr_sol(unsigned band) {
   if (!p || (p->_cal_status&sol)!=sol || p->_reserved==DT_CAL_STARTER ||
       p->_cal_frequency0!=lo || p->_cal_frequency1!=hi ||
       p->_cal_sweep_points<SWEEP_POINTS_MIN || p->_cal_sweep_points>SWEEP_POINTS_MAX ||
-      (p->_cal_frequency1-p->_cal_frequency0)%(p->_cal_sweep_points-1u)) return NULL;
+      !rf_uniform_step(p->_cal_frequency0,p->_cal_frequency1,p->_cal_sweep_points)) return NULL;
   return p;
 }
 static void dt_tdr_open(void) {
@@ -85,7 +85,10 @@ static void dt_tdr_zoom(void) {
   }
   if(!TD.zn) {
     memcpy(measured[1],measured[0],n*sizeof measured[0][0]);
-    T21.have=0; TD.zn=n;
+#if RF_CAP_TOOLBOX_S21
+    T21.have=0;
+#endif
+    TD.zn=n;
   }
   TD.zlo=lo; TD.zhi=hi;
   dt_tdr_peak();

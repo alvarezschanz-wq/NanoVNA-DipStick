@@ -36,13 +36,13 @@ static const s21_meta_t *dt_s21_cover(void) {
   const s21_meta_t *m=s21_get(T21.slot);
   return m && m->lo<=T21.lo && m->hi>=T21.hi ? m : NULL;
 }
-static freq_t dt_s21_freq(unsigned i) { return T21.lo+(freq_t)((uint64_t)(T21.hi-T21.lo)*i/(T21.n-1)); }
+static freq_t dt_s21_freq(unsigned i) { return rf_grid_hz(T21.lo,T21.hi,T21.n,i); }
 static bool dt_s21_scan(float dst[][2], uint32_t nsamp, bool interrupt, const s21_meta_t *m) {
   const properties_t *p=(const properties_t *)SLOT_ADDR(T21.slot);
   for (unsigned i=0;i<T21.n;i++) {
     freq_t f=dt_s21_freq(i); cf_t z;
     rf_set_freq(f);
-    if (!rf_measure_s21(&z,nsamp)) { T21.msg="Receiver / reference error"; return false; }
+    if (!rf_measure_s21(&z,nsamp) || !rf_complex_valid(z.re,z.im)) { T21.msg="Receiver / reference error"; return false; }
     float raw[2]={z.re,z.im};
     if (m) {
       float iso[2],tr[2];

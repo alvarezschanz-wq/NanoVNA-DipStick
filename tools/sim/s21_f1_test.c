@@ -66,11 +66,13 @@ static void dt_set_keys(const char *a,const char *b,const char *c,const char *d)
 static unsigned operation_requested,abort_at,scans;
 static void input_poll(void) { if(abort_at && ++scans>=abort_at) operation_requested=1; }
 static uint32_t freq; static int rf_mode;
+static unsigned invalid_at, rf_calls;
 void rf_set_freq(uint32_t f) { freq=f; }
 int rf_measure_s21(cf_t *g,uint32_t n) {
   (void)n;
   assert(freq>=FREQUENCY_MIN && freq<=FREQUENCY_MAX);
   if(rf_mode==3) return 0;
+  if(invalid_at && ++rf_calls==invalid_at) { *g=(cf_t){NAN,0}; return 1; }
   /* isolation .01+j.02; tracking .5+j.25; DUT .5-j.25 */
   *g=rf_mode==0?(cf_t){.01f,.02f}:rf_mode==1?(cf_t){.51f,.27f}:(cf_t){.3225f,.02f};
   return 1;
@@ -223,6 +225,18 @@ int main(void) {
   assert(!s21_get(1));
   T21.slot=1; T21.have=0; rf_mode=2; assert(dt_s21_sweep(false) && !T21.calibrated);
   T21.phase=0; dt_go(V_S21_CHART,0); screenshot("s21_raw.ppm");
+  float saved[SWEEP_POINTS_MAX][2]; memcpy(saved,S21_LIVE,sizeof saved);
+  int writes_before=erase_count;
+  invalid_at=4; rf_calls=0; rf_mode=1;
+  assert(!dt_s21_sweep(false) && !T21.have && T21.msg);
+  assert(rf_calls==4 && !memcmp(saved,S21_LIVE,sizeof saved) && erase_count==writes_before);
+  invalid_at=0; rf_mode=2; assert(dt_s21_sweep(false) && T21.have);
+  /* A receiver may report success with a nonfinite sample: prevent ISO save/progression. */
+  dt_s21_cal_begin(); invalid_at=4; rf_calls=0; rf_mode=0;
+  dt_s21_cal_measure(); assert(T21.step==0 && !s21_get(1) && erase_count==writes_before);
+  invalid_at=0; rf_mode=2;
+  puts("PASS partial nonfinite RAW sweep and ISO rejected; no publication or Flash erase");
+
   for(unsigned i=0;i<0x1000;i++) assert(((uint8_t *)(uintptr_t)BASE)[i]==0xa5);
   puts("PASS independent slots, S11 re-save, S21-only, corrupt trailer, raw mode, flash bounds");
   /* Worst-case phase-wrap drawing; all points within arena capacity. */

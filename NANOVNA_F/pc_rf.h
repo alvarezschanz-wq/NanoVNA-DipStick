@@ -18,7 +18,7 @@ bool pc_rf_prepare(uint32_t lo,uint32_t hi,unsigned n,bool corrected){
   const properties_t *p=(const properties_t *)SLOT_ADDR(T21.slot);
   /* Check the complete S21 grid before any acquisition, including harmonic boundaries. */
   for(unsigned i=0;i<n;i++){
-    uint32_t f=lo+(uint32_t)((uint64_t)(hi-lo)*i/(n-1));float iso[2],tr[2];
+    uint32_t f=rf_grid_hz(lo,hi,n,i);float iso[2],tr[2];
     if(!s21_interp(p->_cal_data[S21_ISO],m->points,m->lo,m->hi,f,iso)||
        !s21_interp(p->_cal_data[S21_TRACK],m->points,m->lo,m->hi,f,tr)||s21_power(tr)<1e-20f)return false;
   }
@@ -42,7 +42,7 @@ bool pc_rf_sample(unsigned channel,unsigned i,uint32_t f,bool corrected){
       float sq=er*er+ei*ei;if(!isfinite(sq)||sq<1e-20f)return false;apply_error_term(d,c);
     }
   }
-  if(!isfinite(d[0])||!isfinite(d[1]))return false;
+  if(!rf_complex_valid(d[0],d[1]))return false;
   measured[channel][i][0]=d[0];measured[channel][i][1]=d[1];return true;
 }
 const float *pc_rf_value(unsigned channel,unsigned i){return measured[channel][i];}

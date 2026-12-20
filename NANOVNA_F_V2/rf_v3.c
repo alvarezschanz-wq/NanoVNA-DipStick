@@ -398,10 +398,7 @@ int rf_v3_lmx(void) { return is_lmx; }
 void rf_set_freq(uint32_t f) {
   static int8_t mode = -1;                           /* 0 = Si5351, 1 = synthesizer */
   static uint32_t last;
-  if (!is_lmx) {                                     /* 10 kHz steps on this kind of board */
-    f = (f + 5000u) / 10000u * 10000u;
-    if (f < 50000u) f = 50000u;
-  }
+  if (!is_lmx) f = rf_fv3_effective_hz(f,false);
   if (f == last && mode >= 0) return;                /* already there (one-frequency modes) */
   last = f;
   int m = f >= LOW_LIMIT;

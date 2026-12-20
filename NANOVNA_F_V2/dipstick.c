@@ -32,19 +32,15 @@
 //------------------------------------------------------------------------------
 typedef uint32_t freq_t;
 typedef uint32_t systime_t;
-#define SWEEP_POINTS_MAX 201
-#define SWEEP_POINTS_MIN 21
+#define SWEEP_POINTS_MAX ((int)RF_LOCAL_MAX_POINTS)
+#define SWEEP_POINTS_MIN ((int)RF_LOCAL_MIN_POINTS)
 #define SAVEAREA_MAX 5
 #define TRACES_MAX 4
 #define LCD_WIDTH 480                       // the layout grid on its side: touch_position() answers in this
 #define LCD_HEIGHT 320
 #define SPI_BUFFER_SIZE (480 * 16)          // drawing band: 16 rows of real pixels
-#define FREQUENCY_MIN 50000U
-#ifdef DT_F1
-#define FREQUENCY_MAX 1300000000U   // original NanoVNA-F: Si5351 harmonics
-#else
-#define FREQUENCY_MAX 3000000000U
-#endif
+#define FREQUENCY_MIN RF_TARGET_MIN_HZ
+#define FREQUENCY_MAX RF_TARGET_MAX_HZ
 #define INFINITY_F INFINITY
 #define vna_isinff(x) isinf(x)
 #define vna_sqrtf(x) sqrtf(x)
@@ -253,6 +249,7 @@ static uint32_t sweep_nsamp = NSAMP_SWEEP;
 static void input_poll(void);
 
 static freq_t getFrequency(int i) {
+  /* Legacy implementation of rf_grid_hz; retain code generation on existing boards. */
   int n = sweep_points > 1 ? sweep_points - 1 : 1;
   return frequency0 + (freq_t)((uint64_t)(frequency1 - frequency0) * (uint32_t)i / (uint32_t)n);
 }
@@ -668,7 +665,9 @@ int main(void) {
   delay_ms(3000);
 #endif
 #ifdef DT_F1                                // never run on a real unit: say so, for reports
-#if defined(DT_F1_BAT3)
+#if defined(DT_MP1_TEST)
+  text(LCD_W / 2, 440, &dt_font_body, C_MUTED, C_BG, 1, "RF Toolbox V0.4-MP1");
+#elif defined(DT_F1_BAT3)
   text(LCD_W / 2, 440, &dt_font_body, C_MUTED, C_BG, 1, "RF Toolbox V0.4-BAT4");
 #elif defined(DT_F1_TDR)
   text(LCD_W / 2, 440, &dt_font_body, C_MUTED, C_BG, 1, "RF Toolbox V0.4.0-RC4");

@@ -11,7 +11,7 @@
 #endif
 #ifdef DT_F1_S21
 #define RF_CAP_TOOLBOX_S21 1
-#define RF_CAP_S21_STORAGE 1
+#define RF_CAP_S21_STORAGE 1 /* independent Toolbox S21 record */
 #else
 #define RF_CAP_TOOLBOX_S21 0
 #define RF_CAP_S21_STORAGE 0
@@ -26,12 +26,12 @@
 #else
 #define RF_CAP_TDR_UI 0
 #endif
-#ifdef DT_F1_USB
+#if defined(DT_F1_USB) && RF_CAP_TOOLBOX_S21
 #define RF_CAP_PC_LINK 1
 #else
 #define RF_CAP_PC_LINK 0
 #endif
-#if RF_CAP_PC_LINK || defined(NANOVNA_F303)
+#if defined(DT_F1_USB) || defined(NANOVNA_F303)
 #define RF_CAP_USB_CDC 1
 #else
 #define RF_CAP_USB_CDC 0

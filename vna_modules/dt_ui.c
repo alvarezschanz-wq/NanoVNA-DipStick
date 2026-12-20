@@ -113,7 +113,9 @@ enum { A_SMITH, A_RX, A_COAXT,
 #define DT_FV2_NAME "NanoVNA-F V3 port "
 #elif defined(DT_F1)              // original NanoVNA-F: its own version number (the same number is in NANOVNA_F/Makefile)
 #undef DT_FV2_VERSION
-#if defined(DT_F1_BAT3)
+#if defined(DT_MP1_TEST)
+#define DT_FV2_VERSION "V0.4-MP1"
+#elif defined(DT_F1_BAT3)
 #define DT_FV2_VERSION "V0.4-BAT4"
 #elif defined(DT_F1_TDR)
 #define DT_FV2_VERSION "V0.4.0-RC4"

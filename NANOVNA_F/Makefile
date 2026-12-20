@@ -45,6 +45,16 @@ DS_DEFS += -DDT_F1_TDR -DDT_F1_BAT3
 endif
 endif
 endif
+# Explicitly labelled full-feature MP1 physical-test image. Default is the
+# BAT4-labelled comparison build used to isolate code changes from branding.
+MP1_TEST ?= 0
+ifeq ($(MP1_TEST),1)
+ifneq ($(S21)$(USB)$(FILTER)$(TDR),1111)
+$(error MP1_TEST=1 requires the full BAT4 feature set)
+endif
+DS_VERSION = V0.4-MP1
+DS_DEFS += -DDT_MP1_TEST
+endif
 DS_OUT   = build/NanoVNA-F_DipStick-$(DS_VERSION)
 DS_CFLAGS = $(filter-out $(DEFS),$(CFLAGS)) $(DS_DEFS)
 # F1 vendor bootloader accepts only 160 KiB. Keep the V2 linker untouched.
@@ -72,7 +82,7 @@ test-fonts: build/dt_fonts_f1.c
 	python3 ../tools/pc/pack_f1_fonts.py ../NANOVNA_F_V2/dt_fonts_x15.c build/dt_fonts_f1.c
 
 dipstick: $(DS_OUT).bin
-$(DS_OUT).elf: Makefile $(DS_LINK) $(DS_SRCS) f_shim.h si5351_f.h ../NANOVNA_F_V2/hw.h ../NANOVNA_F_V2/rf.h ../NANOVNA_F_V2/link_revc.ld ../vna_modules/dt_ui.c ../vna_modules/dt_analyzer.c s21_math.h s21_store.h s21_ui.h usb_cdc.h pc_protocol.h pc_rf.h filter_math.h ../vna_modules/rf_toolbox/filter_math.h filter_ui.h tdr_math.h ../vna_modules/rf_toolbox/tdr_math.h tdr_ui.h battery_f1.h battery_hw.inc ../vna_modules/dt_screens.h ../vna_modules/rf_toolbox/rf_capabilities.h
+$(DS_OUT).elf: Makefile $(DS_LINK) $(DS_SRCS) f_shim.h si5351_f.h ../NANOVNA_F_V2/hw.h ../NANOVNA_F_V2/rf.h ../NANOVNA_F_V2/link_revc.ld ../vna_modules/dt_ui.c ../vna_modules/dt_analyzer.c s21_math.h s21_store.h s21_ui.h usb_cdc.h pc_protocol.h pc_rf.h filter_math.h ../vna_modules/rf_toolbox/filter_math.h filter_ui.h tdr_math.h ../vna_modules/rf_toolbox/tdr_math.h tdr_ui.h battery_f1.h battery_hw.inc ../vna_modules/dt_screens.h ../vna_modules/rf_toolbox/rf_capabilities.h ../vna_modules/rf_toolbox/rf_contract.h ../vna_modules/rf_toolbox/s21_math.h
 	@mkdir -p build
 	@mkdir -p $(DS_OUT).objects
 	@set -e; for src in $(DS_SRCS); do \
@@ -127,8 +137,13 @@ test-navigation: $(F1_FONT)
 # Explicit staging only; do not write to the instrument automatically.
 ifeq ($(S21)$(USB)$(FILTER),111)
 ifeq ($(TDR),1)
+ifeq ($(MP1_TEST),1)
+FLASH_DIR = build/flash-mp1
+IMAGE_FLAGS = --toolbox --tdr --mp1
+else
 FLASH_DIR = build/flash-bat4
 IMAGE_FLAGS = --toolbox --tdr --bat4
+endif
 else
 FLASH_DIR = build/flash-alpha2d
 IMAGE_FLAGS = --toolbox
@@ -161,3 +176,10 @@ test-battery:
 	build/battery_test/math
 	$(HOSTCC) -std=c11 -O2 -Wall -Wextra -Werror -fsanitize=undefined -fno-sanitize-recover=undefined -o build/battery_test/hw ../tools/sim/battery_hw_test.c
 	build/battery_test/hw
+
+.PHONY: test-rf-contract
+test-rf-contract:
+	@mkdir -p build/rf_contract_test
+	python3 ../tools/mp/test_capabilities.py
+	$(HOSTCC) -std=c11 -O2 -Wall -Wextra -Werror -fsanitize=undefined -fno-sanitize-recover=undefined -o build/rf_contract_test/test ../tools/sim/rf_contract_test.c -lm
+	build/rf_contract_test/test

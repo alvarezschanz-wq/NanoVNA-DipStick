@@ -31,7 +31,7 @@ OUT     = build/NanoVNA-FV3_DipStick-$(V3VERSION)
 endif
 
 all: $(OUT).bin
-$(OUT).elf: $(SRCS) callsign.c hw.h rf.h otm8009a_init.h lcd_panels.h $(LD) ../vna_modules/dt_ui.c ../vna_modules/dt_analyzer.c ../vna_modules/dt_screens.h ../vna_modules/rf_toolbox/rf_capabilities.h
+$(OUT).elf: $(SRCS) callsign.c hw.h rf.h otm8009a_init.h lcd_panels.h $(LD) ../vna_modules/dt_ui.c ../vna_modules/dt_analyzer.c ../vna_modules/dt_screens.h ../vna_modules/rf_toolbox/rf_capabilities.h ../vna_modules/rf_toolbox/rf_contract.h
 	@mkdir -p build
 	$(CC) $(CFLAGS) $(LDFLAGS) -o $@ $(SRCS) -lm
 $(OUT).bin: $(OUT).elf

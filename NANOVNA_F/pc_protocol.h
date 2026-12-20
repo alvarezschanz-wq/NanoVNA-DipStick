@@ -1,9 +1,10 @@
 /* PC Link command layer, included by usb_cdc.c. GPL-3.0-or-later.
  * No Flash writes, allocation, or UI changes. One RF point per USB poll. */
 #include <math.h>
-#define PC_MIN 50000u
-#define PC_MAX 1300000000u
-#define PC_NMAX 201u
+#include "../vna_modules/rf_toolbox/rf_contract.h"
+#define PC_MIN RF_F1_MIN_HZ
+#define PC_MAX RF_F1_MAX_HZ
+#define PC_NMAX RF_F1_PC_MAX_POINTS
 #define PC_VERSION "0.3.0"
 #define PC_HELP "help version info ping sweep scan frequencies data pause resume cal"
 static struct {
@@ -19,7 +20,7 @@ extern const float *pc_rf_value(unsigned channel,unsigned i);
 static void pc_reset(void) {
   memset(&pc,0,sizeof pc);pc.lo=1000000;pc.hi=30000000;pc.n=101;
 }
-static uint32_t pc_freq(unsigned i) {return pc.lo+(uint32_t)((uint64_t)(pc.hi-pc.lo)*i/(pc.n-1));}
+static uint32_t pc_freq(unsigned i) {return rf_grid_hz(pc.lo,pc.hi,pc.n,i);}
 static bool pc_number(const char **s,uint32_t *v) {
   const char *p=*s;while(*p==' ')p++;
   unsigned base=10;if(p[0]=='0' && (p[1]=='b'||p[1]=='B')){base=2;p+=2;}
@@ -60,8 +61,8 @@ static const char *pc_next(void){
   pc_eol(p);return pc_line;
 }
 static const char *pc_start(uint32_t lo,uint32_t hi,uint32_t n,unsigned mask){
-  if(lo<PC_MIN||hi>PC_MAX||hi<=lo||n<2||n>PC_NMAX||hi-lo<n-1||mask>7)
-    return "ERR: range or points (50000..1300000000 Hz, 2..201)\r\nch> ";
+  if(!rf_grid_valid(lo,hi,n,PC_MIN,PC_MAX,RF_F1_PC_MIN_POINTS,PC_NMAX)||mask>7)
+    return "ERR: range or points (" RF_F1_PC_RANGE_TEXT ")\r\nch> ";
   pc.valid=0;pc.lo=lo;pc.hi=hi;pc.n=n;
   if(mask==1){pc_stream(mask);return pc_next();}
   if(!pc_rf_prepare(lo,hi,n,pc.calibrated))return "ERR: calibration unavailable for range; use cal off or calibrate\r\nch> ";
@@ -80,7 +81,7 @@ static const char *pc_command(const char *s){
   if(!*s)return "ch> ";
   if(!strcmp(s,"help"))return PC_HELP "\r\nch> ";
   if(!strcmp(s,"version"))return PC_VERSION "\r\nch> ";
-  if(!strcmp(s,"info"))return "NanoVNA-F\r\nDipStick-F V0.3-USB-alpha2\r\n50 kHz - 1300 MHz; 201 points; S11 S21\r\nch> ";
+  if(!strcmp(s,"info"))return "NanoVNA-F\r\nDipStick-F V0.3-USB-alpha2\r\n" RF_F1_PC_INFO_TEXT "\r\nch> ";
   if(!strcmp(s,"ping"))return "pong\r\nch> ";
   if(!strcmp(s,"pause")||!strcmp(s,"resume"))return "ch> "; /* on-demand, no background RF */
   if(!strcmp(s,"cal"))return pc.calibrated?"Device correction ON (S11 active, S21 selected slot)\r\nch> ":"RAW (host calibration)\r\nch> ";
