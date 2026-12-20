@@ -176,6 +176,21 @@ def build_and_test(target, source, evidence, jobs, metrics, h4_version):
                 run([*opts,"-o",testexe,src,*gfx],sim,evidence/f"{test}-build.log")
                 run([testexe],sim,evidence/f"{test}.log")
             run([sys.executable,source/"tools/mp/test_fv3_receiver.py"],source,evidence/"fv3-receiver.log")
+        if target == "fv2d" and (source / "tools/sim/fv2_usb_test.c").exists():
+            ds = ["-DDT_V2","-DDT_FV2","-DDT_SCALE2=3","-DDT_FV2D_TOOLBOX"]
+            gfx = ["../../vna_modules/dt_screens.c","../../vna_modules/dt_gfx.c",font,"-lm"]
+            opts = ["gcc","-O1","-g","-w","-fno-strict-aliasing","-fsanitize=undefined",
+                    "-fno-sanitize-recover=undefined",*ds,"-I../..","-I../../vna_modules","-I../../NANOVNA_F_V2"]
+            for test, src in (("fv2d-toolbox-ui","dt_sim.c"),("fv2d-s21-storage-filter","s21_f1_test.c"),
+                              ("fv2d-usb","fv2_usb_test.c")):
+                testexe = sim / "out" / test
+                run([*opts,"-D_GNU_SOURCE","-o",testexe,src,*gfx],sim,evidence/f"{test}-build.log")
+                run([testexe],sim,evidence/f"{test}.log")
+            run([sys.executable,source/"tools/mp/test_fv3_s11.py"],source,evidence/"fv2d-s11-native.log")
+            run([sys.executable,source/"tools/mp/test_fv2d_receiver.py"],source,evidence/"fv2d-receiver.log")
+            run([sys.executable,source/"tools/pc/check_fv2d_toolbox_image.py",image],source,evidence/"fv2d-image-check.log")
+            if metrics["ram_margin"] < 16384:
+                raise RuntimeError("F2D candidate has less than 16 KiB free before stack")
         if target == "h4":
             compare_h4(source, evidence, metrics)
             storage = sim / "out/mp-storage"

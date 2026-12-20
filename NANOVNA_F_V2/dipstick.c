@@ -24,7 +24,10 @@
 #include "rf.h"
 #include "dt_gfx.h"
 #if RF_CAP_PC_LINK
-#include "../NANOVNA_F/usb_cdc.h"
+#include "../NANOVNA_F/usb_cdc.h" /* shared PC Link help text */
+#ifdef DT_FV2D_TOOLBOX
+#include "usb_fv2.h"
+#endif
 #endif
 
 //------------------------------------------------------------------------------
@@ -245,12 +248,15 @@ static void chThdSleepMilliseconds(int ms) {
 #define NSAMP_SWEEP 900u
 #define NSAMP_CAL   3000u
 #endif
+#ifdef DT_FV2D_TOOLBOX
+static bool fv2d_mirror; /* upstream #192: LCD 008000 board */
+#endif
 static uint32_t sweep_nsamp = NSAMP_SWEEP;
 static void input_poll(void);
 
-#ifdef DT_FV3_TOOLBOX
-static bool fv3_rf_failed;
-static float fv3_stage[SWEEP_POINTS_MAX][2];
+#if RF_CAP_ATOMIC_S11
+static bool rf_sweep_failed;
+static float rf_sweep_stage[SWEEP_POINTS_MAX][2];
 #endif
 static freq_t getFrequency(int i) {
 #ifdef DT_FV3_TOOLBOX
@@ -287,7 +293,7 @@ static void apply_error_term(float d[2], float c[3][2]) {
   float er = c[ETERM_ER][0] + mr * c[ETERM_ES][0] - mi * c[ETERM_ES][1];
   float ei = c[ETERM_ER][1] + mr * c[ETERM_ES][1] + mi * c[ETERM_ES][0];
   float sq = er * er + ei * ei;
-#ifdef DT_FV3_TOOLBOX
+#if RF_CAP_ATOMIC_S11
   if (!(sq>0) || !isfinite(sq)) { d[0]=d[1]=NAN; return; }
 #else
   if (sq <= 0) return;
@@ -337,20 +343,29 @@ static bool sweep(bool break_on_operation) {
   int n = sweep_points;
   bool apply = (cal_status & CALSTAT_APPLY) != 0;
   bool same_grid = cal_frequency0 == frequency0 && cal_frequency1 == frequency1 && cal_sweep_points == n;
+#if RF_CAP_ATOMIC_S11
+  rf_sweep_failed=false;
+  if(n<2 || n>SWEEP_POINTS_MAX ||
+#ifdef DT_FV2D_TOOLBOX
+    (frequency1!=frequency0 && !rf_grid_valid(frequency0,frequency1,n,RF_FV2_MIN_HZ,RF_FV2_MAX_HZ,2,SWEEP_POINTS_MAX)) ||
+#endif
+    (apply &&
 #ifdef DT_FV3_TOOLBOX
-  fv3_rf_failed=false;
-  if(n<2 || n>SWEEP_POINTS_MAX || (apply &&
-    !rf_fv3_distinct_grid(cal_frequency0,cal_frequency1,cal_sweep_points,rf_v3_lmx()))) {
-    fv3_rf_failed=true; return false;
+    !rf_fv3_distinct_grid(cal_frequency0,cal_frequency1,cal_sweep_points,rf_v3_lmx())
+#else
+    !rf_grid_valid(cal_frequency0,cal_frequency1,cal_sweep_points,RF_FV2_MIN_HZ,RF_FV2_MAX_HZ,2,SWEEP_POINTS_MAX)
+#endif
+    )) {
+    rf_sweep_failed=true; return false;
   }
 #endif
   for (int i = 0; i < n; i++) {
     freq_t f = getFrequency(i);
     cf_t g;
     rf_set_freq(f);
-#ifdef DT_FV3_TOOLBOX
+#if RF_CAP_ATOMIC_S11
     if(!rf_measure_s11(&g,sweep_nsamp) || !rf_complex_valid(g.re,g.im)) {
-      fv3_rf_failed=true; return false;
+      rf_sweep_failed=true; return false;
     }
 #elif defined(DT_F1_S21)
     if (!rf_measure_s11(&g, sweep_nsamp)) return false;  // do not publish a failed path restore as a valid sweep
@@ -369,13 +384,15 @@ static bool sweep(bool break_on_operation) {
        * upstream fae7283099375adb0a82a35c742ed80d4a9ea947 (issue #53).
        * Keep raw readings and stored SOL terms in the receiver's mirrored
        * convention; only the corrected S11 becomes the physical orientation.
-       * This deliberately excludes F1 and both F2 revisions. */
+       * F2D uses its own panel/receiver selection below; F1 and F2C are unchanged. */
       d[1] = -d[1];
+#elif defined(DT_FV2D_TOOLBOX)
+      if(fv2d_mirror) d[1]=-d[1];
 #endif
     }
-#ifdef DT_FV3_TOOLBOX
-    if(!rf_complex_valid(d[0],d[1])) { fv3_rf_failed=true; return false; }
-    fv3_stage[i][0]=d[0]; fv3_stage[i][1]=d[1];
+#if RF_CAP_ATOMIC_S11
+    if(!rf_complex_valid(d[0],d[1])) { rf_sweep_failed=true; return false; }
+    rf_sweep_stage[i][0]=d[0]; rf_sweep_stage[i][1]=d[1];
 #else
     measured[0][i][0] = d[0]; measured[0][i][1] = d[1];
 #endif
@@ -384,12 +401,12 @@ static bool sweep(bool break_on_operation) {
       if (operation_requested) return false;
     }
   }
-#ifdef DT_FV3_TOOLBOX
-  memcpy(measured[0],fv3_stage,n*sizeof measured[0][0]);
+#if RF_CAP_ATOMIC_S11
+  memcpy(measured[0],rf_sweep_stage,n*sizeof measured[0][0]);
 #endif
   return true;
 }
-#ifdef DT_FV3_TOOLBOX
+#if RF_CAP_ATOMIC_S11
 static bool dt_sweep_now(freq_t lo,freq_t hi,uint16_t points) {
   set_sweep_points(points);
   set_sweep_frequency(ST_START,lo);
@@ -436,10 +453,15 @@ static void eterm_calc_er(int sign) {
   cal_status &= ~CALSTAT_SHORT;
   cal_status |= CALSTAT_ER;
 }
-#ifdef DT_FV3_TOOLBOX
+#if RF_CAP_ATOMIC_S11
 static bool cal_collect(int type) {
   if(type<0 || type>CAL_SHORT ||
-    !rf_fv3_distinct_grid(frequency0,frequency1,sweep_points,rf_v3_lmx())) return false;
+#ifdef DT_FV3_TOOLBOX
+    !rf_fv3_distinct_grid(frequency0,frequency1,sweep_points,rf_v3_lmx())
+#else
+    !rf_grid_valid(frequency0,frequency1,sweep_points,RF_FV2_MIN_HZ,RF_FV2_MAX_HZ,SWEEP_POINTS_MIN,SWEEP_POINTS_MAX)
+#endif
+    ) return false;
   uint16_t old=cal_status;
   cal_status &= ~CALSTAT_APPLY;
   sweep_nsamp=NSAMP_CAL;
@@ -737,8 +759,14 @@ int main(void) {
   SCB_VTOR = 0x08010000;
   int xtal = hw_clock_init();
   hw_gpio_init();
+#ifdef DT_FV2D_TOOLBOX
+  usb_detach_idle();
+#endif
   lcd_init();
   dt_fv2_set_lcd(lcd_id);
+#ifdef DT_FV2D_TOOLBOX
+  fv2d_mirror=lcd_id[0]==0 && lcd_id[1]==0x80 && lcd_id[2]==0;
+#endif
   time_init();
   bat_init();
   touch_init();
@@ -803,15 +831,36 @@ int main(void) {
        Enter only from the Advanced menu; leave by pressing the middle key. */
     if (U.view == V_PC_LINK) {
       if (U.dirty) dt_render();
+#ifdef DT_FV2D_TOOLBOX
+      /* Exclusive USB session. Clear bootloader pending core interrupts.
+       * IRQ20 only; no drawing or flash writes during the session. */
+      REG(0xE000ED04)=(1u<<25)|(1u<<27);
+      NVIC_ICPR(0)=1u<<20;
+      __asm volatile ("dsb\n isb" ::: "memory");
+      fv2_pc_start();
+      __asm volatile ("cpsie i" ::: "memory");
+#else
       f1_usb_start();
+#endif
       bool released=false;
       for (;;) {
+#ifdef DT_FV2D_TOOLBOX
+        fv2_pc_poll();
+        delay_ms(1); /* service watchdog and keep USB IRQ active */
+#else
         f1_usb_poll();
+#endif
         (void)now_ms();
         if (!(buttons() & BTN_MID)) released=true;
         else if (released) break;
       }
+#ifdef DT_FV2D_TOOLBOX
+      __asm volatile ("cpsid i" ::: "memory");
+      fv2_pc_stop();
+      U.have=false; U.tune_have=0;
+#else
       f1_usb_stop();
+#endif
       T21.have=0; /* remote scan overwrote measured[1]; never present it as local */
       while (buttons() & BTN_MID) { (void)now_ms(); delay_ms(5); }
       operation_requested=OP_NONE;
@@ -827,8 +876,8 @@ int main(void) {
     else if (dt_s21_idle_view()) delay_ms(5);
     else {
       completed = sweep(true);
-#ifdef DT_FV3_TOOLBOX
-      if(fv3_rf_failed) { U.have=false; U.tune_have=0; U.dirty=true; }
+#if RF_CAP_ATOMIC_S11
+      if(rf_sweep_failed) { U.have=false; U.tune_have=0; U.dirty=true; }
 #endif
     }
 #else

@@ -11,6 +11,7 @@ cases = {
     "F1-TDR-chart-only": ("DT_F1 DT_F1_TDR", (0,0,0,1,0,0,0,201)),
     "F1-USB-transport-only": ("DT_F1 DT_F1_USB", (0,0,0,0,0,1,0,101)),
     "F1-filter-without-S21": ("DT_F1 DT_F1_FILTER", (0,0,0,0,0,0,0,101)),
+    "FV2D-Toolbox": ("DT_FV2 DT_FV2D_TOOLBOX", (1,1,1,1,1,1,1,201)),
     "FV2D": ("DT_FV2", (0,0,0,0,0,0,0,101)),
     "FV2C": ("DT_FV2 DT_FV2_REVC", (0,0,0,0,0,0,0,101)),
     "FV3": ("DT_FV2 DT_FV3", (0,0,0,0,0,0,0,101)),

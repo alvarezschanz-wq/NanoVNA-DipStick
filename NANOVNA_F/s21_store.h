@@ -4,6 +4,8 @@
 #include "s21_math.h"
 #ifdef DT_FV3_TOOLBOX
 #define S21_MAGIC 0x33325346u /* F3-only calibration ABI */
+#elif defined(DT_FV2D_TOOLBOX)
+#define S21_MAGIC 0x44325346u /* Rev.D-only calibration ABI */
 #else
 #define S21_MAGIC 0x31325346u
 #endif

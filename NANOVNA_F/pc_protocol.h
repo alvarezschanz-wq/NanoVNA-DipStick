@@ -2,8 +2,17 @@
  * No Flash writes, allocation, or UI changes. One RF point per USB poll. */
 #include <math.h>
 #include "../vna_modules/rf_toolbox/rf_contract.h"
+#ifdef DT_FV2D_TOOLBOX
+#define PC_MIN RF_FV2_MIN_HZ
+#define PC_MAX RF_FV2_MAX_HZ
+#define PC_RANGE_TEXT "50000..3000000000 Hz, 2..201"
+#define PC_INFO "NanoVNA-F V2 Rev.D\r\nDipStick RF Toolbox V0.4-MP3D\r\n50 kHz - 3000 MHz; 201 points; S11 S21"
+#else
 #define PC_MIN RF_F1_MIN_HZ
 #define PC_MAX RF_F1_MAX_HZ
+#define PC_RANGE_TEXT RF_F1_PC_RANGE_TEXT
+#define PC_INFO "NanoVNA-F\r\nDipStick-F V0.3-USB-alpha2\r\n" RF_F1_PC_INFO_TEXT
+#endif
 #define PC_NMAX RF_F1_PC_MAX_POINTS
 #define PC_VERSION "0.3.0"
 #define PC_HELP "help version info ping sweep scan frequencies data pause resume cal"
@@ -62,7 +71,7 @@ static const char *pc_next(void){
 }
 static const char *pc_start(uint32_t lo,uint32_t hi,uint32_t n,unsigned mask){
   if(!rf_grid_valid(lo,hi,n,PC_MIN,PC_MAX,RF_F1_PC_MIN_POINTS,PC_NMAX)||mask>7)
-    return "ERR: range or points (" RF_F1_PC_RANGE_TEXT ")\r\nch> ";
+    return "ERR: range or points (" PC_RANGE_TEXT ")\r\nch> ";
   pc.valid=0;pc.lo=lo;pc.hi=hi;pc.n=n;
   if(mask==1){pc_stream(mask);return pc_next();}
   if(!pc_rf_prepare(lo,hi,n,pc.calibrated))return "ERR: calibration unavailable for range; use cal off or calibrate\r\nch> ";
@@ -81,7 +90,7 @@ static const char *pc_command(const char *s){
   if(!*s)return "ch> ";
   if(!strcmp(s,"help"))return PC_HELP "\r\nch> ";
   if(!strcmp(s,"version"))return PC_VERSION "\r\nch> ";
-  if(!strcmp(s,"info"))return "NanoVNA-F\r\nDipStick-F V0.3-USB-alpha2\r\n" RF_F1_PC_INFO_TEXT "\r\nch> ";
+  if(!strcmp(s,"info"))return PC_INFO "\r\nch> ";
   if(!strcmp(s,"ping"))return "pong\r\nch> ";
   if(!strcmp(s,"pause")||!strcmp(s,"resume"))return "ch> "; /* on-demand, no background RF */
   if(!strcmp(s,"cal"))return pc.calibrated?"Device correction ON (S11 active, S21 selected slot)\r\nch> ":"RAW (host calibration)\r\nch> ";

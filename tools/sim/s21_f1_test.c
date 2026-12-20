@@ -20,11 +20,18 @@
 #define FREQUENCY_MAX 3000000000u
 static int lmx=1;
 int rf_v3_lmx(void) { return lmx; }
+#elif defined(DT_FV2D_TOOLBOX)
+#define FREQUENCY_MAX 3000000000u
+static bool fv2d_mirror;
 #else
 #define FREQUENCY_MAX 1300000000u
 #endif
 #define FV2_MAGIC 0x44543246u
+#ifdef DT_FV2D_TOOLBOX
+#define BASE 0x08080000u
+#else
 #define BASE 0x0803c000u
+#endif
 #define SLOT_ADDR(i) (BASE+0x1000u+(uint32_t)(i)*0x2000u)
 #define NSAMP_SWEEP 96u
 #define NSAMP_CAL 384u
@@ -221,6 +228,12 @@ int main(void) {
 #else
   assert(fabsf(S21_LIVE[100][0]-.5f)<1e-6 && fabsf(S21_LIVE[100][1]+.25f)<1e-6);
 #endif
+#ifdef DT_FV2D_TOOLBOX
+  T21.n=101; assert(!dt_s21_cover()); T21.n=201; assert(dt_s21_cover());
+  T21.hi++; assert(!dt_s21_scan(S21_SCAN,NSAMP_SWEEP,false,NULL)); T21.hi--;
+  fv2d_mirror=true; assert(dt_s21_sweep(false)); assert(fabsf(S21_LIVE[100][1]-.25f)<1e-6);
+  fv2d_mirror=false; assert(dt_s21_sweep(false));
+#endif
   screenshot("s21_logmag.ppm"); T21.phase=1; screenshot("s21_phase.ppm");
   float before=S21_LIVE[0][0]; abort_at=2; scans=0; operation_requested=0; rf_mode=1;
   assert(!dt_s21_sweep(true)); assert(T21.have && S21_LIVE[0][0]==before);
@@ -296,6 +309,13 @@ int main(void) {
   assert(fabsf(pc_rf_value(0,100)[1]+.2f)<1e-6);
   assert(pc_rf_sample(1,100,15500000,true));assert(fabsf(pc_rf_value(1,100)[0]-.5f)<1e-6);
   assert(fabsf(pc_rf_value(1,100)[1]+.25f)<1e-6);
+#ifdef DT_FV2D_TOOLBOX
+  fv2d_mirror=true;
+  assert(pc_rf_sample(0,100,15500000,true));assert(fabsf(pc_rf_value(0,100)[1]-.2f)<1e-6);
+  assert(pc_rf_sample(1,100,15500000,true));assert(fabsf(pc_rf_value(1,100)[1]-.25f)<1e-6);
+  assert(!pc_rf_prepare(1000000,30000000,101,true));
+  fv2d_mirror=false;
+#endif
   assert(!pc_rf_prepare(50000,30000000,101,true));
   assert(pc_rf_prepare(50000,30000000,101,false));assert(pc_rf_sample(1,0,50000,false));
   assert(fabsf(pc_rf_value(1,0)[0]-.3225f)<1e-6);

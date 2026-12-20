@@ -251,6 +251,11 @@ static void sw_bridge(int s) {
   PIN_LO(GPIOB, 0);
   PIN_HI(GPIOA, 5);
 }
+#ifdef DT_FV2D_TOOLBOX
+/* Dude Tested 9133249c731a72b2e56bb0f329f4f50a2686aa0b: stock-derived PORT 2 select.
+ * Same gain as reference. Never change this switch for F3. */
+static void sw_port2(void) { PIN_LO(GPIOC,3); PIN_LO(GPIOC,4); PIN_LO(GPIOA,5); PIN_HI(GPIOB,0); }
+#endif
 static void sw_source(uint32_t f) {
   if (f < LF_LIMIT) { PIN_HI(GPIOA, 7); PIN_LO(GPIOB, 1); }
   else              { PIN_LO(GPIOA, 7); PIN_HI(GPIOB, 1); }
@@ -423,15 +428,38 @@ int rf_measure_s11(cf_t *g, uint32_t n) {
   cf_t ref, dut;
   adc_dead = 0;
   sw_bridge(SW_REF); rd = adc_wr();
+#ifdef DT_FV2D_TOOLBOX
+  int lr,hr,ld,hd;
+  adc_skip(SETTLE); adc_acc(n,&ref,&lr,&hr);
+  sw_bridge(SW_DUT);
+  adc_skip(SETTLE); adc_acc(n,&dut,&ld,&hd);
+  if(lr<=0 || hr>=4095 || ld<=0 || hd>=4095) return 0;
+#else
   adc_skip(SETTLE); adc_acc(n, &ref, 0, 0);
   sw_bridge(SW_DUT);
   adc_skip(SETTLE); adc_acc(n, &dut, 0, 0);
+#endif
   float d = ref.re * ref.re + ref.im * ref.im;
   if (adc_dead || d <= 0) { g->re = g->im = 0; return 0; }
   g->re = (dut.re * ref.re + dut.im * ref.im) / d;
   g->im = (dut.im * ref.re - dut.re * ref.im) / d;
   return 1;
 }
+
+#ifdef DT_FV2D_TOOLBOX
+int rf_measure_s21(cf_t *g,uint32_t n) {
+  cf_t ref,thr; int lr,hr,lt,ht;
+  adc_dead=0; sw_bridge(SW_REF); rd=adc_wr();
+  adc_skip(SETTLE); adc_acc(n,&ref,&lr,&hr);
+  sw_port2(); adc_skip(SETTLE); adc_acc(n,&thr,&lt,&ht);
+  sw_bridge(SW_DUT); adc_skip(SETTLE);
+  float d=ref.re*ref.re+ref.im*ref.im;
+  if(adc_dead || lr<=0 || hr>=4095 || lt<=0 || ht>=4095 || !(d>0) || !isfinite(d)) return 0;
+  g->re=(thr.re*ref.re+thr.im*ref.im)/d;
+  g->im=(thr.im*ref.re-thr.re*ref.im)/d;
+  return rf_complex_valid(g->re,g->im);
+}
+#endif
 
 float rf_level_db(const cf_t *z, uint32_t n) {
   float mag = sqrtf(z->re * z->re + z->im * z->im);

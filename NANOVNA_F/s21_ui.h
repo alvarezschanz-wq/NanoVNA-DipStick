@@ -37,6 +37,8 @@ static const s21_meta_t *dt_s21_cover(void) {
 #ifdef DT_FV3_TOOLBOX
   return m && m->lo==T21.lo && m->hi==T21.hi && m->points==T21.n &&
     rf_fv3_exact_grid(T21.lo,T21.hi,T21.n,rf_v3_lmx()) ? m : NULL;
+#elif defined(DT_FV2D_TOOLBOX)
+  return m && m->lo==T21.lo && m->hi==T21.hi && m->points==T21.n && rf_uniform_step(T21.lo,T21.hi,T21.n) ? m : NULL;
 #else
   return m && m->lo<=T21.lo && m->hi>=T21.hi ? m : NULL;
 #endif
@@ -47,6 +49,9 @@ static bool dt_s21_scan(float dst[][2], uint32_t nsamp, bool interrupt, const s2
   if(!rf_fv3_exact_grid(T21.lo,T21.hi,T21.n,rf_v3_lmx())) {
     T21.msg=rf_v3_lmx()?"Use uniform Hz spacing":"MAX: use uniform 10 kHz steps"; return false;
   }
+#elif defined(DT_FV2D_TOOLBOX)
+  if(!rf_grid_valid(T21.lo,T21.hi,T21.n,RF_FV2_MIN_HZ,RF_FV2_MAX_HZ,SWEEP_POINTS_MIN,SWEEP_POINTS_MAX) ||
+     !rf_uniform_step(T21.lo,T21.hi,T21.n)) { T21.msg="Use uniform Hz spacing"; return false; }
 #endif
   const properties_t *p=(const properties_t *)SLOT_ADDR(T21.slot);
   for (unsigned i=0;i<T21.n;i++) {
@@ -69,6 +74,8 @@ static bool dt_s21_scan(float dst[][2], uint32_t nsamp, bool interrupt, const s2
 #ifdef DT_FV3_TOOLBOX
       /* Receiver convention is mirrored; correct AFTER ISO/THRU. */
       dst[i][1]=-dst[i][1];
+#elif defined(DT_FV2D_TOOLBOX)
+      if(fv2d_mirror) dst[i][1]=-dst[i][1];
 #endif
     } else { dst[i][0]=z.re; dst[i][1]=z.im; }
     if (interrupt) { input_poll(); if (operation_requested) return false; }
@@ -148,6 +155,8 @@ static void dt_s21_model(void) {
     M.note=T21.msg?T21.msg:!rf_fv3_exact_grid(T21.lo,T21.hi,T21.n,rf_v3_lmx())?
       (rf_v3_lmx()?"Choose uniform Hz spacing":"MAX: choose uniform 10 kHz steps"):
       "Calibrate this exact grid; 50 ohm loads, then THRU.";
+#elif defined(DT_FV2D_TOOLBOX)
+    M.note=T21.msg?T21.msg:!rf_uniform_step(T21.lo,T21.hi,T21.n)?"Choose uniform Hz spacing":"Calibrate this exact grid; 50 ohm loads, then THRU.";
 #else
     M.note=T21.msg?T21.msg:"Choose a range and slot. Calibrate with both ports at 50 ohms, then connect your device.";
 #endif

@@ -12,6 +12,7 @@
 #include <complex.h>
 #include <stddef.h>
 #include "golden.h"
+#include "../../vna_modules/rf_toolbox/rf_capabilities.h"
 
 //------------------------------------------------------------------------------
 // Firmware stand-ins
@@ -27,7 +28,7 @@ typedef uint32_t systime_t;
 #define TRACES_MAX 4
 #define LCD_WIDTH 480
 #define LCD_HEIGHT 320
-#if defined(DT_F1_NAV_TEST) || defined(DT_FV3_TOOLBOX)
+#if defined(DT_F1_NAV_TEST) || RF_CAP_ATOMIC_S11
 #define SPI_BUFFER_SIZE (480*16)
 #else
 #define SPI_BUFFER_SIZE 2048
@@ -41,12 +42,16 @@ typedef uint32_t systime_t;
 #define __LCD_BRIGHTNESS__
 enum { ST_START, ST_STOP, ST_CENTER, ST_SPAN, ST_CW };
 #define SWEEP_POINTS_MIN 21
-#ifdef DT_FV3_TOOLBOX
+#if RF_CAP_ATOMIC_S11
 #define FREQUENCY_MIN 50000
 #define FREQUENCY_MAX 3000000000U
 #include "rf.h"
+#ifdef DT_FV2D_TOOLBOX
+static bool fv2d_mirror;
+#else
 static int sim_lmx=1;
 int rf_v3_lmx(void) { return sim_lmx; }
+#endif
 #else
 #define FREQUENCY_MIN 600
 #define FREQUENCY_MAX 2700000000U
@@ -115,7 +120,7 @@ typedef struct {
 #define DT_LOG(...) do {} while (0)
 #define DT_CAL_FROM_SD 0xD2
 #define DT_CAL_STARTER 0xD3
-#if defined(DT_F1_TDR) || defined(DT_FV3_TOOLBOX)
+#if defined(DT_F1_TDR) || RF_CAP_ATOMIC_S11
 static properties_t current_props={._frequency0=50000,._frequency1=900000000,._sweep_points=101};
 #else
 static struct { uint8_t _reserved; float _cal_data[5][SWEEP_POINTS_MAX][2]; } current_props;
@@ -127,7 +132,7 @@ static struct { uint8_t _reserved[4]; uint8_t _brightness; uint8_t _band_mode; }
 static int band_mode_set = -1;
 static void si5351_set_band_mode(uint16_t t) { band_mode_set = t; }
 static properties_t slots[SAVEAREA_MAX]; static bool slot_used[SAVEAREA_MAX];
-#if defined(DT_F1_TDR) || defined(DT_FV3_TOOLBOX)
+#if defined(DT_F1_TDR) || RF_CAP_ATOMIC_S11
 #define cal_status current_props._cal_status
 #define cal_frequency0 current_props._cal_frequency0
 #define cal_frequency1 current_props._cal_frequency1
@@ -199,14 +204,14 @@ static void set_sweep_frequency(int t, freq_t f) {
   else { frequency1 = f; if (frequency0 > f) frequency0 = f; }
 }
 static int load_properties(int id) {
-#if defined(DT_F1_NAV_TEST) || defined(DT_FV3_TOOLBOX)
+#if defined(DT_F1_NAV_TEST) || RF_CAP_ATOMIC_S11
   if(id<0 || id>=SAVEAREA_MAX || !slot_used[id])return -1;
 #endif
   const properties_t *p = &slots[id];
   cal_status = p->_cal_status; cal_frequency0 = p->_cal_frequency0; cal_frequency1 = p->_cal_frequency1;
   cal_sweep_points = p->_cal_sweep_points; frequency0 = p->_frequency0; frequency1 = p->_frequency1; sweep_points = p->_sweep_points;
   current_props._reserved = p->_reserved;
-#if defined(DT_F1_NAV_TEST) || defined(DT_FV3_TOOLBOX)
+#if defined(DT_F1_NAV_TEST) || RF_CAP_ATOMIC_S11
   memcpy(cal_data,p->_cal_data,sizeof cal_data);
 #endif
   return 0;
@@ -343,7 +348,7 @@ static void sim_sweep(void) {
     measured[0][i][0] = creal(g); measured[0][i][1] = cimag(g);
   }
 }
-#if defined(DT_F1_TDR) || defined(DT_FV3_TOOLBOX)
+#if defined(DT_F1_TDR) || RF_CAP_ATOMIC_S11
 static bool sim_tdr_fail, sim_tdr_invalid;
 static bool sim_tdr_cal_banner_ok=true;
 static void sim_tdr_check_banner(void);
@@ -353,7 +358,7 @@ static unsigned sim_tdr_n;
 static float sim_tdr_cal_tag;
 static bool sweep(bool interrupt) { (void)interrupt; sim_tdr_lo=frequency0;sim_tdr_hi=frequency1;sim_tdr_n=sweep_points;sim_tdr_cal_tag=cal_data[0][0][0]; unsigned b=frequency1>475000000?2:frequency0>=45000000;sim_tdr_scans[b]++;sim_tdr_points[b]=sweep_points;sim_tdr_check_banner();if(sim_tdr_fail||(sim_tdr_fail_band&(1u<<b)))return false;sim_sweep();if(sim_tdr_invalid)measured[0][2][0]=NAN;return true; }
 #endif
-#ifdef DT_FV3_TOOLBOX
+#if RF_CAP_ATOMIC_S11
 static bool sim_cal_fail;
 static bool cal_collect(int type) {
   if(sim_cal_fail) return false;
@@ -368,22 +373,22 @@ static void cal_collect(int type) {
     cal_data[type][i][0] = creal(g); cal_data[type][i][1] = cimag(g);
   }
   sim_now += 800;
-#ifdef DT_FV3_TOOLBOX
+#if RF_CAP_ATOMIC_S11
   return true;
 #endif
 }
 static void cal_done(void) { cal_status |= CALSTAT_APPLY;
-#ifdef DT_FV3_TOOLBOX
+#if RF_CAP_ATOMIC_S11
   cal_status|=CALSTAT_ED|CALSTAT_ES|CALSTAT_ER;
 #endif
 }
-#ifdef DT_FV3_TOOLBOX
+#if RF_CAP_ATOMIC_S11
 static bool dt_sweep_now(freq_t lo, freq_t hi, uint16_t points) {
 #else
 static void dt_sweep_now(freq_t lo, freq_t hi, uint16_t points) {
 #endif
   set_sweep_points(points); set_sweep_frequency(ST_START, lo); set_sweep_frequency(ST_STOP, hi); sim_sweep();
-#ifdef DT_FV3_TOOLBOX
+#if RF_CAP_ATOMIC_S11
   return true;
 #endif
 }
@@ -416,14 +421,14 @@ static int flash_writes;
 static void sim_flash_write(const void *buf) { memcpy(fake_flash, buf, DT_RESULTS_SIZE); flash_writes++; }
 #define DT_SAVED_AREA ((const dt_saved_t *)fake_flash)
 #define DT_SAVED_WRITE(buf) sim_flash_write(buf)
-#if defined(DT_F1_NAV_TEST) || defined(DT_FV3_TOOLBOX)
+#if defined(DT_F1_NAV_TEST) || RF_CAP_ATOMIC_S11
 #include "f1_nav_fixture.h"
 #endif
 #define main dt_unused_main
 // Real firmware sources
 #include "../../vna_modules/dt_analyzer.c"
 #include "../../vna_modules/dt_ui.c"
-#if defined(DT_F1_TDR) || defined(DT_FV3_TOOLBOX)
+#if defined(DT_F1_TDR) || RF_CAP_ATOMIC_S11
 static void sim_tdr_check_banner(void) { if(U.view==V_TDR_GRAPH && M.cal!=1) sim_tdr_cal_banner_ok=false; }
 #endif
 #undef main
@@ -433,12 +438,12 @@ static void sim_tdr_check_banner(void) { if(U.view==V_TDR_GRAPH && M.cal!=1) sim
 //------------------------------------------------------------------------------
 static int fails, shot_n;
 static const char *view_name[] = {"MENU", "CHECK", "MULTI", "GROUPS", "BANDS", "CAL_SETUP", "CAL_STEP", "CAL_DONE", "SETTINGS", "ABOUT", "SAVED", "TUNE", "KEYPAD", "CHART", "CABLE", "HELP", "CABLE_TBL", "COAXT", "ADV"
-#ifdef DT_F1_NAV_TEST
+#if defined(DT_F1_NAV_TEST) || defined(DT_FV2D_TOOLBOX)
 , "S21_SETUP", "S21_CAL", "S21_CHART", "PC_LINK"
 #elif defined(DT_FV3_TOOLBOX)
 , "S21_SETUP", "S21_CAL", "S21_CHART"
 #endif
-#if defined(DT_F1_TDR) || defined(DT_FV3_TOOLBOX)
+#if defined(DT_F1_TDR) || RF_CAP_ATOMIC_S11
 , "TDR_SETUP", "TDR_GRAPH"
 #endif
 };
@@ -507,7 +512,7 @@ static int dt_sim_v2(void) {
   expect("no spike repair (the V2 stores raw readings)", dt_cal_repair() == 0);
 
   dt_go(V_CAL_SETUP, 0); dt_build_model(); shot("v2_cal_setup");
-#ifdef DT_FV3_TOOLBOX
+#if RF_CAP_ATOMIC_S11
   expect("five ranges with wide TDR SOL",M.n_items==5 && !strcmp(M.items[3].label,"1 to 3 GHz"));
 #else
   expect("four ranges, the fourth 1 to 3 GHz", M.n_items == 4 && !strcmp(M.items[3].label, "1 to 3 GHz"));
@@ -633,7 +638,7 @@ static int dt_sim_fv2(void) {
 
   printf("Calibrate\n");
   dt_go(V_CAL_SETUP, 0); dt_build_model();
-#ifdef DT_FV3_TOOLBOX
+#if RF_CAP_ATOMIC_S11
   expect("five ranges with wide TDR SOL",M.n_items==5 && !strcmp(M.items[3].label,"1 to 3 GHz"));
 #else
   expect("four ranges, the fourth 1 to 3 GHz", M.n_items == 4 && !strcmp(M.items[3].label, "1 to 3 GHz"));
@@ -743,7 +748,7 @@ static int dt_sim_fv2(void) {
     for (int i = 0; i < M.n_items; i++)
       if (strstr(M.items[i].label, "SD") || !strcmp(M.items[i].label, "Brightness") || !strcmp(M.items[i].label, "Generator chip") ||
           !strcmp(M.items[i].label, "Screen") || !strcmp(M.items[i].label, "Firmware update")) other++;
-#ifdef DT_FV3_TOOLBOX
+#if RF_CAP_ATOMIC_S11
     expect("seven settings including units",M.n_items==7 && other==0);
 #else
     expect("six settings, none for hardware the F V2 lacks", M.n_items == 6 && other == 0);
@@ -775,7 +780,24 @@ static int dt_sim_fv2(void) {
   snap("fv2_about");
   dt_select_band(5); dt_band = 5; dt_go(V_MENU, M_CHECK); snap("fv2_menu");
   fv2_callsign();
-#ifdef DT_FV3_TOOLBOX
+#ifdef DT_FV2D_TOOLBOX
+  dt_go(V_ADV,0); dt_render();
+  expect("F2D RF Toolbox menu with PC Link",A_COUNT==6 && !strcmp(M.items[A_PC_LINK].label,"PC Link (USB)"));
+  dt_go(V_ADV,A_PC_LINK);dt_select();expect_view(V_PC_LINK,0);
+  dt_render();snap("fv2d_pc_link");
+  dt_go(V_ADV,A_S21);dt_render();row(A_S21,DT_MENU_ROW_H);expect_view(V_S21_SETUP,0);
+  dt_render();row(7,list_row_h());expect_view(V_S21_CHART,-1);
+  expect("filter synthetic acquisition",dt_s21_sweep(false));dt_ui_draw(REDRAW_PLOT);
+  expect("F2D filter chart",M.chart==DT_CHART_FILTER && T21.have);
+  T21.hi++;expect("nonuniform nominal grid rejected",!dt_s21_sweep(false)&&!T21.have);
+  dt_go(V_ADV,A_TDR);dt_render();row(A_TDR,DT_MENU_ROW_H);expect_view(V_TDR_SETUP,0);
+  attached=PART_CABLE;cab_len=10;cab_end=1;cab_vf=.66;
+  U.have=false;properties_t keep=current_props;
+  dt_tdr_capture();expect("TDR snapshots and exact restore",TD.curve[0].valid && TD.curve[1].valid && !memcmp(&keep,&current_props,sizeof keep));
+  dt_cal_begin(0);sim_cal_fail=true;unsigned writes=sim_cal_writes;
+  dt_cal_measure();expect("failed SOL does not advance or write",U.cal_warn==5 && U.cal_step==0 && sim_cal_writes==writes);
+  dt_cal_advance();expect("cannot ignore failed RF",U.cal_step==0 && U.cal_warn==5);
+#elif defined(DT_FV3_TOOLBOX)
   dt_go(V_ADV,0); dt_render();
   expect("F3 RF Toolbox menu with TDR and transmission, no PC Link",A_COUNT==5 &&
     !strcmp(M.title,"RF TOOLBOX") && !strcmp(M.items[A_TDR].label,"TDR Analyzer") &&

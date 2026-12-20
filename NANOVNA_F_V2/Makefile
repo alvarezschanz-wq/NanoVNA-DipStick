@@ -23,6 +23,13 @@ SRCS    = dipstick.c hw.c $(RF) startup.c dt_fonts_x15.c ../vna_modules/dt_scree
 VERSION = V0.17
 OUT     = build/NanoVNA-$(BOARD)_DipStick-$(VERSION)
 V3VERSION = V0.4-MP2
+ifneq ($(REVC),1)
+ifneq ($(V3),1)
+DEFS += -DDT_FV2D_TOOLBOX
+VERSION = V0.4-MP3D
+SRCS += usb_fv2.c fv2_pc_link.c
+endif
+endif
 ifeq ($(V3),1)
 DEFS   += -DDT_FV3 -DDT_FV3_TOOLBOX
 # F3 only: size optimize application/graphics; retain RF/hardware driver O2.
@@ -47,6 +54,11 @@ else
 endif
 ifeq ($(V3),1)
 $(OUT).elf: ../NANOVNA_F/s21_ui.h ../NANOVNA_F/s21_store.h ../NANOVNA_F/filter_ui.h ../NANOVNA_F/tdr_ui.h ../vna_modules/rf_toolbox/filter_math.h ../vna_modules/rf_toolbox/tdr_math.h ../vna_modules/rf_toolbox/s21_math.h
+endif
+ifneq ($(REVC),1)
+ifneq ($(V3),1)
+$(OUT).elf: usb_fv2.h ../NANOVNA_F/pc_rf.h ../NANOVNA_F/pc_protocol.h ../NANOVNA_F/s21_ui.h ../NANOVNA_F/s21_store.h ../NANOVNA_F/tdr_ui.h ../NANOVNA_F/filter_ui.h
+endif
 endif
 $(OUT).bin: $(OUT).elf
 	$(OBJCOPY) -O binary $< $@

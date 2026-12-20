@@ -22,8 +22,14 @@ static unsigned operation_requested;
 static uint32_t commanded;
 static float complex physical_gamma;
 static unsigned mirror;
+#if RF_CAP_ATOMIC_S11
+static int fail_at, calls;
+#endif
+#ifdef DT_FV2D_TOOLBOX
+static bool fv2d_mirror;
+#endif
 #ifdef DT_FV3_TOOLBOX
-static int lmx=1, fail_at, calls;
+static int lmx=1;
 int rf_v3_lmx(void) { return lmx; }
 #endif
 
@@ -42,7 +48,7 @@ static float complex raw_at(uint32_t f) {
 void rf_set_freq(uint32_t f) { commanded=f; }
 int rf_measure_s11(cf_t *g, uint32_t nsamp) {
     (void)nsamp;
-#ifdef DT_FV3_TOOLBOX
+#if RF_CAP_ATOMIC_S11
     if(fail_at && ++calls==fail_at) return 0;
 #endif
     float complex v=raw_at(commanded);
@@ -104,11 +110,18 @@ int main(void) {
     /* Open, short: 10000 and 0 ohm test practical near-open/short. */
     check_load(10000.0f);
     check_load(0.0f);
-#ifdef DT_FV3_TOOLBOX
+#if RF_CAP_ATOMIC_S11
     float saved[sizeof measured/sizeof(float)]; memcpy(saved,measured,sizeof measured);
-    fail_at=2; calls=0; assert(!sweep(false) && fv3_rf_failed && !memcmp(saved,measured,sizeof measured));
-    fail_at=0; lmx=0; frequency0=1000000; frequency1=1010000; cal_frequency0=1000000; cal_frequency1=1010000;
-    assert(!sweep(false) && fv3_rf_failed);
+    fail_at=2; calls=0; assert(!sweep(false) && rf_sweep_failed && !memcmp(saved,measured,sizeof measured));
+    fail_at=0;
+#endif
+#ifdef DT_FV2D_TOOLBOX
+    fv2d_mirror=true; mirror=1;
+    check_load(35.0f+75.0f*I); check_load(35.0f-75.0f*I);
+    puts("PASS F2D both receiver orientations and atomic failure");
+#elif defined(DT_FV3_TOOLBOX)
+    lmx=0; frequency0=1000000; frequency1=1010000; cal_frequency0=1000000; cal_frequency1=1010000;
+    assert(!sweep(false) && rf_sweep_failed);
     assert(rf_fv3_cal_points(1500000,31000000,201,false)==119);
     assert(rf_fv3_exact_grid(45000000,1300000000,126,false));
     puts("PASS F3 failed point atomicity, duplicate calibration rejection and MAX grids");

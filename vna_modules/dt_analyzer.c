@@ -425,6 +425,8 @@ static int dt_find_cal_slot(freq_t lo, freq_t hi) {
     if (p == NULL || !(p->_cal_status & CALSTAT_APPLY)) continue;
 #ifdef DT_FV3_TOOLBOX
     if(!rf_fv3_distinct_grid(p->_cal_frequency0,p->_cal_frequency1,p->_cal_sweep_points,rf_v3_lmx())) continue;
+#elif defined(DT_FV2D_TOOLBOX)
+    if(!rf_grid_valid(p->_cal_frequency0,p->_cal_frequency1,p->_cal_sweep_points,RF_FV2_MIN_HZ,RF_FV2_MAX_HZ,2,SWEEP_POINTS_MAX)) continue;
 #endif
 #if RF_CAP_TDR_UI
     if (id==DT_TDR_WIDE_SLOT && dt_is_wide_sol(p)) continue;
@@ -513,7 +515,7 @@ static uint8_t dt_coax_stride;
 static int8_t  dt_coax_slot = -1;
 static uint16_t dt_coax_n;
 
-#ifdef DT_FV3_TOOLBOX
+#if RF_CAP_ATOMIC_S11
 static bool dt_coax_sweep(int slot) {
   load_properties(slot);
   return dt_sweep_now(cal_frequency0,cal_frequency1,cal_sweep_points);
@@ -531,7 +533,7 @@ int dt_coaxtest_open(dt_cable_t *c) {
   dt_coax_slot = -1;
   if (sa < 0 && sb < 0) return -1;
   int s = sa >= 0 ? sa : sb;
-#ifdef DT_FV3_TOOLBOX
+#if RF_CAP_ATOMIC_S11
   if(!dt_coax_sweep(s)) return -1;
 #else
   dt_coax_sweep(s);
@@ -541,7 +543,7 @@ int dt_coaxtest_open(dt_cable_t *c) {
   if (s == sa && sb >= 0 && (c->flags & DT_CABLE_VALID) && !(c->flags & DT_CABLE_ALIAS) &&
       299792458.0f * 0.66f * c->delay / 2 < 15.0f) {
     s = sb;
-#ifdef DT_FV3_TOOLBOX
+#if RF_CAP_ATOMIC_S11
     if(!dt_coax_sweep(s)) { c->flags=0; return -1; }
 #else
     dt_coax_sweep(s);
@@ -573,7 +575,7 @@ static void dt_g2z(float gr, float gi, float *zr, float *zi) {
 float dt_coaxtest_z0(dt_cable_t *c) {
   c->flags = 0;
   if (dt_coax_slot < 0) return 0;
-#ifdef DT_FV3_TOOLBOX
+#if RF_CAP_ATOMIC_S11
   if(!dt_coax_sweep(dt_coax_slot)) return -1;
 #else
   dt_coax_sweep(dt_coax_slot);

@@ -706,7 +706,7 @@ static void build_cal_step(const dt_model_t *m) {
     dt_rect(35, y + 31, 2, 2, T->bg);
     const char *msg = NULL;
     int warn = m->cal_warn;
-#ifdef DT_FV3_TOOLBOX
+#if RF_CAP_ATOMIC_S11
     if(warn==5) {
       dt_text(60,y+12,&dt_font_big,T->warn,DT_LEFT,"Calibration failed");
       msg="Receiver, standards or grid invalid. Retry or select a wider range.";

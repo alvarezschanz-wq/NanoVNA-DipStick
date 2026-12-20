@@ -86,7 +86,7 @@ static const struct { const char *name; freq_t f; } dt_loss_tbl[] = {
 // The main menu holds what a first-time user needs. Charts and tests that go deeper sit one
 // level down, under Advanced, so new ones never crowd the first screen.
 enum { M_CHECK, M_MULTI, M_TUNE, M_SWR, M_CABLE, M_SAVED, M_CAL, M_ADV, M_SETTINGS, M_COUNT };
-#if defined(DT_F1) || defined(DT_FV3_TOOLBOX)
+#if defined(DT_F1) || RF_CAP_ATOMIC_S11
 #define DT_TOOLS_LABEL "RF Toolbox"
 #define DT_TOOLS_TITLE "RF TOOLBOX"
 #else
@@ -129,6 +129,10 @@ enum { A_SMITH, A_RX, A_COAXT,
 #define DT_FV2_VERSION "V0.1"
 #endif
 #define DT_FV2_NAME "NanoVNA-F port "
+#elif defined(DT_FV2D_TOOLBOX)
+#undef DT_FV2_VERSION
+#define DT_FV2_VERSION "V0.4-MP3D"
+#define DT_FV2_NAME "NanoVNA-F V2 Rev.D "
 #elif defined(DT_FV2_REVC)
 #define DT_FV2_NAME "NanoVNA-F V2 Rev.C "
 #else
@@ -156,7 +160,7 @@ static void dt_fv2_set_lcd(const uint8_t id[3]) {
 // U-disk bootloader, and the screen has one way up. Entries past S_COUNT are never
 // listed (their code stays as is); they reuse S_COUNT's number on, so every index
 // stays inside M.items[].
-#if defined(DT_F1) || defined(DT_FV3_TOOLBOX)
+#if defined(DT_F1) || RF_CAP_ATOMIC_S11
 // Reuse the invisible Screen index budget for the global units setting.
 enum { S_THEME, S_JOG, S_TOUCH, S_REF, S_ITU, S_UNITS, S_ABOUT, S_COUNT, S_BRIGHT = S_COUNT, S_GEN, S_BACKUP, S_RESTORE, S_DFU, S_SCREEN = S_UNITS };
 #else
@@ -546,7 +550,10 @@ static const char *const dt_menu_notes[] = {
   "Length, loss and open or shorted far end of a coax run. Leave the far end open.",
   "Results you saved in Antenna Check. Lay one over a live sweep to see what changed.",
   "Step-by-step open, short and load calibration on PORT 1.",
-#ifdef DT_FV3_TOOLBOX
+#ifdef DT_FV2D_TOOLBOX
+  "S11 charts, coax, TDR, S21, Filter Check and PC Link.",
+  "Theme, jog, touch, reference, region and units.",
+#elif defined(DT_FV3_TOOLBOX)
   "S11 charts, coax, TDR, S21 and Filter Check.",
   "Theme, jog, touch, reference, region and units.",
 #elif defined(DT_F1)
@@ -678,7 +685,7 @@ static void dt_build_model(void) {
       if (n) { char *p = dt_fmt_uint(cnt, n); strcpy(p, " saved"); M.items[M_SAVED].value = cnt; }
       else M.items[M_SAVED].value = "none"; }
     M.items[M_SWR].value = dt_band >= 0 ? dt_bands[dt_band].name : NULL;
-#if defined(DT_F1) || defined(DT_FV3_TOOLBOX)
+#if defined(DT_F1) || RF_CAP_ATOMIC_S11
     M.items[M_ADV].value = "RF tools";
 #else
     M.items[M_ADV].value = "charts, coax";
@@ -784,7 +791,7 @@ static void dt_build_model(void) {
         }
         case 2: M.items[i].value = "NO CAL"; M.items[i].value_warn = 1; break;
         case 3: M.items[i].value = "scanning..."; break;
-#ifdef DT_FV3_TOOLBOX
+#if RF_CAP_ATOMIC_S11
         case 4: M.items[i].value = "RF ERROR"; M.items[i].value_warn=1; break;
 #endif
         default: M.items[i].value = "-"; break;
@@ -870,7 +877,7 @@ static void dt_build_model(void) {
     M.cal_step = U.cal_step; M.cal_done_mask = U.cal_done; M.cal_warn = U.cal_warn; M.cal_busy = U.cal_busy;
     M.key_wide_last = 1;
     if (U.cal_busy)      dt_set_keys("BACK", "MEASURING", NULL, NULL);
-#ifdef DT_FV3_TOOLBOX
+#if RF_CAP_ATOMIC_S11
     else if (U.cal_warn == 5) dt_set_keys("BACK", NULL, "MEASURE AGAIN", NULL);
 #endif
     else if (U.cal_warn == 4) dt_set_keys("BACK", "IGNORE", "REDO OPEN", NULL);
@@ -905,7 +912,7 @@ static void dt_build_model(void) {
     M.screen = DT_SCR_LIST; M.title = "SETTINGS";
     M.items[S_THEME].label = "Theme";               M.items[S_THEME].value = dt_themes[M.theme].name;
     M.items[S_BRIGHT].label = "Brightness";         M.items[S_BRIGHT].value = bright;
-#if defined(DT_F1) || defined(DT_FV3_TOOLBOX)
+#if defined(DT_F1) || RF_CAP_ATOMIC_S11
     M.items[S_UNITS].label = "Units";
     M.items[S_UNITS].value = (DT_CFG_FLAGS & DT_FLAG_METRES) ? "Metric" : "Imperial";
 #elif defined(DT_V2)
@@ -1341,7 +1348,7 @@ static const uint8_t dt_cal_type[3] = {CAL_OPEN, CAL_SHORT, CAL_LOAD};
 static void dt_cal_begin(uint8_t range) {
 #ifdef DT_F1
   dt_sol_checkpoint(); U.have=false;
-#elif defined(DT_FV3_TOOLBOX)
+#elif RF_CAP_ATOMIC_S11
   U.have=false;
 #endif
   freq_t lo, hi;
@@ -1366,6 +1373,8 @@ static void dt_cal_begin(uint8_t range) {
          rf_fv3_effective_hz(hi,rf_v3_lmx()),n,rf_v3_lmx())) n--;
   }
   set_sweep_points(n);
+#elif defined(DT_FV2D_TOOLBOX)
+  set_sweep_points(hi>lo && hi-lo<SWEEP_POINTS_MAX-1?hi-lo+1:SWEEP_POINTS_MAX);
 #else
   set_sweep_points(SWEEP_POINTS_MAX);
 #endif
@@ -1434,14 +1443,14 @@ static uint8_t dt_cal_check(uint8_t step) {
 }
 
 static void dt_cal_advance(void) {
-#ifdef DT_FV3_TOOLBOX
+#if RF_CAP_ATOMIC_S11
   if(U.cal_warn==5) return;
 #endif
   U.cal_warn = 0;
   U.cal_done |= 1 << U.cal_step;
   if (U.cal_step < 2) { U.cal_step++; U.dirty = true; return; }
   // All three done: compute and save
-#ifdef DT_FV3_TOOLBOX
+#if RF_CAP_ATOMIC_S11
   for(int i=0;i<sweep_points;i++) {
     float dr=cal_data[CAL_OPEN][i][0]-cal_data[CAL_SHORT][i][0];
     float di=cal_data[CAL_OPEN][i][1]-cal_data[CAL_SHORT][i][1];
@@ -1471,7 +1480,7 @@ static void dt_cal_measure(void) {
   U.cal_busy = 1; U.cal_warn = 0;
   dt_render();                                     // show "measuring" first
   last_button = 0;
-#ifdef DT_FV3_TOOLBOX
+#if RF_CAP_ATOMIC_S11
   if(!cal_collect(dt_cal_type[U.cal_step])) {
     U.cal_busy=0; U.cal_warn=5; U.dirty=true; return;
   }
@@ -1521,7 +1530,7 @@ static void dt_cable_measure(void) {
   dt_cable_t a = {0}, b = {0}, c = {0};
   if (sa >= 0) {
     load_properties(sa);
-#ifdef DT_FV3_TOOLBOX
+#if RF_CAP_ATOMIC_S11
     if(!dt_sweep_now(cal_frequency0,cal_frequency1,cal_sweep_points)) goto fv3_cable_failed;
 #else
     dt_sweep_now(cal_frequency0, cal_frequency1, SWEEP_POINTS_MAX);
@@ -1532,7 +1541,7 @@ static void dt_cable_measure(void) {
   float len_a = DT_C_MPS * 0.66f * a.delay / 2;
   if (sb >= 0) {
     load_properties(sb);
-#ifdef DT_FV3_TOOLBOX
+#if RF_CAP_ATOMIC_S11
     if(!dt_sweep_now(cal_frequency0,cal_frequency1,cal_sweep_points)) goto fv3_cable_failed;
 #else
     dt_sweep_now(cal_frequency0, cal_frequency1, SWEEP_POINTS_MAX);
@@ -1542,7 +1551,7 @@ static void dt_cable_measure(void) {
   }
   if (sc >= 0) {                                  // LoRa: loss only (too fine to follow long cables)
     load_properties(sc);
-#ifdef DT_FV3_TOOLBOX
+#if RF_CAP_ATOMIC_S11
     if(!dt_sweep_now(cal_frequency0,cal_frequency1,cal_sweep_points)) goto fv3_cable_failed;
 #else
     dt_sweep_now(cal_frequency0, cal_frequency1, SWEEP_POINTS_MAX);
@@ -1555,7 +1564,7 @@ static void dt_cable_measure(void) {
   bool a_ok = (a.flags & DT_CABLE_VALID) && !(a.flags & DT_CABLE_ALIAS);
   bool b_ok = (b.flags & DT_CABLE_VALID) && !(b.flags & DT_CABLE_ALIAS);
   U.cab = b_ok && (!a_ok || len_a < 15.0f) ? b : a_ok ? a : (a.flags ? a : b.flags ? b : c);
-#ifdef DT_FV3_TOOLBOX
+#if RF_CAP_ATOMIC_S11
   goto fv3_cable_done;
 fv3_cable_failed:
   U.cab.flags=0; U.cab_loss_hf=U.cab_loss_vhf=U.cab_loss_band=-1;
@@ -1688,7 +1697,7 @@ static void dt_multi_scan(void) {
     U.multi_state[i] = 3;
     dt_render();
     if (slot != loaded) { load_properties(slot); loaded = slot; }
-#ifdef DT_FV3_TOOLBOX
+#if RF_CAP_ATOMIC_S11
     if(!dt_sweep_now(dt_band_lo(b),dt_band_hi(b),51)) { U.multi_state[i]=4; continue; }
 #else
     dt_sweep_now(dt_band_lo(b), dt_band_hi(b), 51);
@@ -2205,7 +2214,7 @@ static void dt_select(void) {
                      lcd_setBrightness(config._brightness);
 #endif
                      break;
-#if defined(DT_F1) || defined(DT_FV3_TOOLBOX)
+#if defined(DT_F1) || RF_CAP_ATOMIC_S11
       case S_UNITS:  DT_CFG_FLAGS ^= DT_FLAG_METRES; break;
 #else
       case S_SCREEN: DT_CFG_FLAGS ^= DT_FLAG_ROT_ALT; dt_apply_rotation(); break;

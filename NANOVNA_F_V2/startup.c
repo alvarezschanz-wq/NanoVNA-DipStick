@@ -23,8 +23,17 @@ __attribute__((naked)) void Default_Handler(void) {
 #else
 void Default_Handler(void) { for (;;) {} }
 #endif
+#ifdef DT_FV2D_TOOLBOX
+void usb_irq_handler(void);
+#endif
 __attribute__((section(".isr_vector"), used))
 const void *const vectors[16 + 60] = {
   &_estack, (void *)Reset_Handler,
+#ifdef DT_FV2D_TOOLBOX
+  [2 ... 35] = (void *)Default_Handler,
+  [36] = (void *)usb_irq_handler,
+  [37 ... 75] = (void *)Default_Handler,
+#else
   [2 ... 75] = (void *)Default_Handler,
+#endif
 };
