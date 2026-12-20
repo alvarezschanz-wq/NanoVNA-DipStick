@@ -34,10 +34,20 @@ static void dt_render(void);
 static void dt_s21_reset(void) { T21.have=0; T21.mk=T21.n/2; T21.msg=NULL; U.dirty=true; }
 static const s21_meta_t *dt_s21_cover(void) {
   const s21_meta_t *m=s21_get(T21.slot);
+#ifdef DT_FV3_TOOLBOX
+  return m && m->lo==T21.lo && m->hi==T21.hi && m->points==T21.n &&
+    rf_fv3_exact_grid(T21.lo,T21.hi,T21.n,rf_v3_lmx()) ? m : NULL;
+#else
   return m && m->lo<=T21.lo && m->hi>=T21.hi ? m : NULL;
+#endif
 }
 static freq_t dt_s21_freq(unsigned i) { return rf_grid_hz(T21.lo,T21.hi,T21.n,i); }
 static bool dt_s21_scan(float dst[][2], uint32_t nsamp, bool interrupt, const s21_meta_t *m) {
+#ifdef DT_FV3_TOOLBOX
+  if(!rf_fv3_exact_grid(T21.lo,T21.hi,T21.n,rf_v3_lmx())) {
+    T21.msg=rf_v3_lmx()?"Use uniform Hz spacing":"MAX: use uniform 10 kHz steps"; return false;
+  }
+#endif
   const properties_t *p=(const properties_t *)SLOT_ADDR(T21.slot);
   for (unsigned i=0;i<T21.n;i++) {
     freq_t f=dt_s21_freq(i); cf_t z;
@@ -56,6 +66,10 @@ static bool dt_s21_scan(float dst[][2], uint32_t nsamp, bool interrupt, const s2
         }
       }
       if (!s21_correct(raw,iso,tr,dst[i])) { T21.msg="Invalid calibration"; return false; }
+#ifdef DT_FV3_TOOLBOX
+      /* Receiver convention is mirrored; correct AFTER ISO/THRU. */
+      dst[i][1]=-dst[i][1];
+#endif
     } else { dst[i][0]=z.re; dst[i][1]=z.im; }
     if (interrupt) { input_poll(); if (operation_requested) return false; }
   }
@@ -130,7 +144,13 @@ static void dt_s21_model(void) {
     M.items[8]=(dt_item_t){.label="Filter type",.value=fc_mode_name(T21.filter_type)};
     M.n_items=9;
 #endif
+#ifdef DT_FV3_TOOLBOX
+    M.note=T21.msg?T21.msg:!rf_fv3_exact_grid(T21.lo,T21.hi,T21.n,rf_v3_lmx())?
+      (rf_v3_lmx()?"Choose uniform Hz spacing":"MAX: choose uniform 10 kHz steps"):
+      "Calibrate this exact grid; 50 ohm loads, then THRU.";
+#else
     M.note=T21.msg?T21.msg:"Choose a range and slot. Calibrate with both ports at 50 ohms, then connect your device.";
+#endif
     dt_set_keys("BACK","UP","DOWN","OPEN");
   } else if (U.view==V_S21_CAL) {
     M.screen=DT_SCR_S21_CAL; M.title="S21 CALIBRATE"; M.cal=-1;

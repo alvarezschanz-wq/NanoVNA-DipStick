@@ -248,10 +248,18 @@ static void chThdSleepMilliseconds(int ms) {
 static uint32_t sweep_nsamp = NSAMP_SWEEP;
 static void input_poll(void);
 
+#ifdef DT_FV3_TOOLBOX
+static bool fv3_rf_failed;
+static float fv3_stage[SWEEP_POINTS_MAX][2];
+#endif
 static freq_t getFrequency(int i) {
+#ifdef DT_FV3_TOOLBOX
+  return rf_fv3_grid_hz(frequency0,frequency1,sweep_points,i,rf_v3_lmx());
+#else
   /* Legacy implementation of rf_grid_hz; retain code generation on existing boards. */
   int n = sweep_points > 1 ? sweep_points - 1 : 1;
   return frequency0 + (freq_t)((uint64_t)(frequency1 - frequency0) * (uint32_t)i / (uint32_t)n);
+#endif
 }
 static freq_t getFrequencyStep(void) { return sweep_points > 1 ? (frequency1 - frequency0) / (sweep_points - 1) : 0; }
 static freq_t get_sweep_frequency(int t) {
@@ -265,6 +273,9 @@ static void set_sweep_points(int n) {
 static void set_sweep_frequency(int t, freq_t f) {
   if (f < FREQUENCY_MIN) f = FREQUENCY_MIN;
   if (f > FREQUENCY_MAX) f = FREQUENCY_MAX;
+#ifdef DT_FV3_TOOLBOX
+  f=rf_fv3_effective_hz(f,rf_v3_lmx());
+#endif
   if (t == ST_CW) { frequency0 = frequency1 = f; return; }
   if (t == ST_START) { frequency0 = f; if (frequency1 < f) frequency1 = f; }
   else { frequency1 = f; if (frequency0 > f) frequency0 = f; }
@@ -276,7 +287,11 @@ static void apply_error_term(float d[2], float c[3][2]) {
   float er = c[ETERM_ER][0] + mr * c[ETERM_ES][0] - mi * c[ETERM_ES][1];
   float ei = c[ETERM_ER][1] + mr * c[ETERM_ES][1] + mi * c[ETERM_ES][0];
   float sq = er * er + ei * ei;
+#ifdef DT_FV3_TOOLBOX
+  if (!(sq>0) || !isfinite(sq)) { d[0]=d[1]=NAN; return; }
+#else
   if (sq <= 0) return;
+#endif
   d[0] = (mr * er + mi * ei) / sq;
   d[1] = (mi * er - mr * ei) / sq;
 }
@@ -284,6 +299,22 @@ static void apply_error_term(float d[2], float c[3][2]) {
 static void cal_interpolate(freq_t f, float c[3][2]) {
   int n = cal_sweep_points, i = 0;
   float t = 0;
+#ifdef DT_FV3_TOOLBOX
+  bool lmx=rf_v3_lmx();
+  if(f<=rf_fv3_grid_hz(cal_frequency0,cal_frequency1,n,0,lmx)) i=0;
+  else if(f>=rf_fv3_grid_hz(cal_frequency0,cal_frequency1,n,n-1,lmx)) { i=n-2; t=1; }
+  else {
+    int a=0,b=n-1;
+    while(b-a>1) {
+      int m=(a+b)/2;
+      if(rf_fv3_grid_hz(cal_frequency0,cal_frequency1,n,m,lmx)<=f) a=m; else b=m;
+    }
+    i=a;
+    uint32_t fa=rf_fv3_grid_hz(cal_frequency0,cal_frequency1,n,a,lmx);
+    uint32_t fb=rf_fv3_grid_hz(cal_frequency0,cal_frequency1,n,b,lmx);
+    t=(float)(f-fa)/(float)(fb-fa);
+  }
+#else
   if (n < 2 || f <= cal_frequency0) i = 0;
   else if (f >= cal_frequency1) { i = n - 2; t = 1; }
   else {
@@ -293,6 +324,7 @@ static void cal_interpolate(freq_t f, float c[3][2]) {
     t = (float)(uint32_t)(pos % span) / (float)span;
     if (i > n - 2) { i = n - 2; t = 1; }
   }
+#endif
   for (int k = 0; k < 3; k++)
     for (int j = 0; j < 2; j++) {
       float a = cal_data[k][i][j], b = n > 1 ? cal_data[k][i + 1][j] : a;
@@ -305,11 +337,22 @@ static bool sweep(bool break_on_operation) {
   int n = sweep_points;
   bool apply = (cal_status & CALSTAT_APPLY) != 0;
   bool same_grid = cal_frequency0 == frequency0 && cal_frequency1 == frequency1 && cal_sweep_points == n;
+#ifdef DT_FV3_TOOLBOX
+  fv3_rf_failed=false;
+  if(n<2 || n>SWEEP_POINTS_MAX || (apply &&
+    !rf_fv3_distinct_grid(cal_frequency0,cal_frequency1,cal_sweep_points,rf_v3_lmx()))) {
+    fv3_rf_failed=true; return false;
+  }
+#endif
   for (int i = 0; i < n; i++) {
     freq_t f = getFrequency(i);
     cf_t g;
     rf_set_freq(f);
-#ifdef DT_F1_S21
+#ifdef DT_FV3_TOOLBOX
+    if(!rf_measure_s11(&g,sweep_nsamp) || !rf_complex_valid(g.re,g.im)) {
+      fv3_rf_failed=true; return false;
+    }
+#elif defined(DT_F1_S21)
     if (!rf_measure_s11(&g, sweep_nsamp)) return false;  // do not publish a failed path restore as a valid sweep
 #else
     rf_measure_s11(&g, sweep_nsamp);
@@ -330,20 +373,37 @@ static bool sweep(bool break_on_operation) {
       d[1] = -d[1];
 #endif
     }
+#ifdef DT_FV3_TOOLBOX
+    if(!rf_complex_valid(d[0],d[1])) { fv3_rf_failed=true; return false; }
+    fv3_stage[i][0]=d[0]; fv3_stage[i][1]=d[1];
+#else
     measured[0][i][0] = d[0]; measured[0][i][1] = d[1];
+#endif
     if (break_on_operation) {
       input_poll();
       if (operation_requested) return false;
     }
   }
+#ifdef DT_FV3_TOOLBOX
+  memcpy(measured[0],fv3_stage,n*sizeof measured[0][0]);
+#endif
   return true;
 }
+#ifdef DT_FV3_TOOLBOX
+static bool dt_sweep_now(freq_t lo,freq_t hi,uint16_t points) {
+  set_sweep_points(points);
+  set_sweep_frequency(ST_START,lo);
+  set_sweep_frequency(ST_STOP,hi);
+  return sweep(false);
+}
+#else
 static void dt_sweep_now(freq_t lo, freq_t hi, uint16_t points) {
   set_sweep_points(points);
   set_sweep_frequency(ST_START, lo);
   set_sweep_frequency(ST_STOP, hi);
   sweep(false);
 }
+#endif
 
 static void eterm_set(int term, float re, float im) {
   for (int i = 0; i < sweep_points; i++) { cal_data[term][i][0] = re; cal_data[term][i][1] = im; }
@@ -376,6 +436,26 @@ static void eterm_calc_er(int sign) {
   cal_status &= ~CALSTAT_SHORT;
   cal_status |= CALSTAT_ER;
 }
+#ifdef DT_FV3_TOOLBOX
+static bool cal_collect(int type) {
+  if(type<0 || type>CAL_SHORT ||
+    !rf_fv3_distinct_grid(frequency0,frequency1,sweep_points,rf_v3_lmx())) return false;
+  uint16_t old=cal_status;
+  cal_status &= ~CALSTAT_APPLY;
+  sweep_nsamp=NSAMP_CAL;
+  bool ok=sweep(false);
+  sweep_nsamp=NSAMP_SWEEP;
+  cal_status=old;
+  if(!ok) return false;
+  if(cal_frequency0!=frequency0 || cal_frequency1!=frequency1 || cal_sweep_points!=sweep_points) {
+    cal_status=0; cal_frequency0=frequency0; cal_frequency1=frequency1; cal_sweep_points=sweep_points;
+  }
+  cal_status &= ~(CALSTAT_APPLY|CALSTAT_ES|CALSTAT_ER);
+  cal_status |= (type==CAL_OPEN?CALSTAT_OPEN:type==CAL_SHORT?CALSTAT_SHORT:CALSTAT_LOAD);
+  memcpy(cal_data[type],measured[0],sweep_points*sizeof measured[0][0]);
+  return true;
+}
+#else
 static void cal_collect(int type) {
   static const struct { uint16_t set, clr; } how[] = {
     [CAL_LOAD]  = {CALSTAT_LOAD,  (uint16_t)~(CALSTAT_APPLY)},
@@ -394,6 +474,7 @@ static void cal_collect(int type) {
   sweep_nsamp = NSAMP_SWEEP;
   memcpy(cal_data[type], measured[0], sizeof measured[0]);
 }
+#endif
 static void cal_done(void) {
   if (!(cal_status & CALSTAT_LOAD)) eterm_set(ETERM_ED, 0, 0);
   if ((cal_status & CALSTAT_SHORT) && (cal_status & CALSTAT_OPEN)) { eterm_calc_es(); eterm_calc_er(-1); }
@@ -667,7 +748,7 @@ int main(void) {
   int rf = rf_init();
   if (!(rf & RF_ADC_RUNNING)) stop("Receiver sampling did not start", "Please report this.");
 #ifdef DT_FV3                               // never run on a real unit: say what was found, for reports
-  text(LCD_W / 2, 440, &dt_font_body, C_MUTED, C_BG, 1, "F3 V0.3-MP2a - experimental S11");
+  text(LCD_W / 2, 440, &dt_font_body, C_MUTED, C_BG, 1, "F3 V0.4-MP2 - experimental Toolbox");
   text(LCD_W / 2, 466, &dt_font_body, C_TEXT, C_BG, 1, rf_v3_lmx() ? "Synthesizers: LMX type" : "Synthesizers: MAX type");
   if (!(rf & RF_SI5351_FOUND)) text(LCD_W / 2, 492, &dt_font_body, C_BAD, C_BG, 1, "Signal source does not answer");
   delay_ms(3000);
@@ -744,7 +825,12 @@ int main(void) {
     bool completed = false;
     if (was_s21) completed = dt_s21_sweep(true);
     else if (dt_s21_idle_view()) delay_ms(5);
-    else completed = sweep(true);
+    else {
+      completed = sweep(true);
+#ifdef DT_FV3_TOOLBOX
+      if(fv3_rf_failed) { U.have=false; U.tune_have=0; U.dirty=true; }
+#endif
+    }
 #else
     bool completed = sweep(true);
 #endif

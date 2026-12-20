@@ -4,24 +4,24 @@
 #pragma once
 
 #define RF_CAP_S11 1
-#if defined(DT_F1_S21) || defined(NANOVNA_F303)
+#if defined(DT_F1_S21) || defined(DT_FV3_TOOLBOX) || defined(NANOVNA_F303)
 #define RF_CAP_S21_VECTOR 1
 #else
 #define RF_CAP_S21_VECTOR 0
 #endif
-#ifdef DT_F1_S21
+#if defined(DT_F1_S21) || defined(DT_FV3_TOOLBOX)
 #define RF_CAP_TOOLBOX_S21 1
 #define RF_CAP_S21_STORAGE 1 /* independent Toolbox S21 record */
 #else
 #define RF_CAP_TOOLBOX_S21 0
 #define RF_CAP_S21_STORAGE 0
 #endif
-#if defined(DT_F1_FILTER) && RF_CAP_TOOLBOX_S21
+#if (defined(DT_F1_FILTER) || defined(DT_FV3_TOOLBOX)) && RF_CAP_TOOLBOX_S21
 #define RF_CAP_FILTER_UI 1
 #else
 #define RF_CAP_FILTER_UI 0
 #endif
-#ifdef DT_F1_TDR
+#if defined(DT_F1_TDR) || defined(DT_FV3_TOOLBOX)
 #define RF_CAP_TDR_UI 1
 #else
 #define RF_CAP_TDR_UI 0

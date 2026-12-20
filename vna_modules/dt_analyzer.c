@@ -423,6 +423,9 @@ static int dt_find_cal_slot(freq_t lo, freq_t hi) {
   for (int id = 0; id < SAVEAREA_MAX; id++) {
     const properties_t *p = get_properties(id);
     if (p == NULL || !(p->_cal_status & CALSTAT_APPLY)) continue;
+#ifdef DT_FV3_TOOLBOX
+    if(!rf_fv3_distinct_grid(p->_cal_frequency0,p->_cal_frequency1,p->_cal_sweep_points,rf_v3_lmx())) continue;
+#endif
 #if RF_CAP_TDR_UI
     if (id==DT_TDR_WIDE_SLOT && dt_is_wide_sol(p)) continue;
 #endif
@@ -510,10 +513,17 @@ static uint8_t dt_coax_stride;
 static int8_t  dt_coax_slot = -1;
 static uint16_t dt_coax_n;
 
+#ifdef DT_FV3_TOOLBOX
+static bool dt_coax_sweep(int slot) {
+  load_properties(slot);
+  return dt_sweep_now(cal_frequency0,cal_frequency1,cal_sweep_points);
+}
+#else
 static void dt_coax_sweep(int slot) {
   load_properties(slot);
   dt_sweep_now(cal_frequency0, cal_frequency1, SWEEP_POINTS_MAX);
 }
+#endif
 
 int dt_coaxtest_open(dt_cable_t *c) {
   int sa = dt_cal_slot_for(3000000, 28000000), sb = dt_cal_slot_for(50000000, 200000000);
@@ -521,13 +531,21 @@ int dt_coaxtest_open(dt_cable_t *c) {
   dt_coax_slot = -1;
   if (sa < 0 && sb < 0) return -1;
   int s = sa >= 0 ? sa : sb;
+#ifdef DT_FV3_TOOLBOX
+  if(!dt_coax_sweep(s)) return -1;
+#else
   dt_coax_sweep(s);
+#endif
   dt_cable_analyze(c, s == sa ? 3600000 : 50000000, s == sa ? 28000000 : 146000000);
   // Short cables: the VHF/UHF sweep turns the phase further, so it reads finer
   if (s == sa && sb >= 0 && (c->flags & DT_CABLE_VALID) && !(c->flags & DT_CABLE_ALIAS) &&
       299792458.0f * 0.66f * c->delay / 2 < 15.0f) {
     s = sb;
+#ifdef DT_FV3_TOOLBOX
+    if(!dt_coax_sweep(s)) { c->flags=0; return -1; }
+#else
     dt_coax_sweep(s);
+#endif
     dt_cable_analyze(c, 50000000, 146000000);
   }
   dt_coax_stride = (uint8_t)((sweep_points + DT_COAX_KEEP - 1) / DT_COAX_KEEP);
@@ -555,7 +573,11 @@ static void dt_g2z(float gr, float gi, float *zr, float *zi) {
 float dt_coaxtest_z0(dt_cable_t *c) {
   c->flags = 0;
   if (dt_coax_slot < 0) return 0;
+#ifdef DT_FV3_TOOLBOX
+  if(!dt_coax_sweep(dt_coax_slot)) return -1;
+#else
   dt_coax_sweep(dt_coax_slot);
+#endif
   dt_cable_analyze(c, frequency0, frequency1);
   if (!(c->flags & DT_CABLE_VALID) || !(c->flags & DT_CABLE_SHORT) || (c->flags & DT_CABLE_LOADED)) return -1;
   int k = 0;

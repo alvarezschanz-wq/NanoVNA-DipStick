@@ -706,6 +706,12 @@ static void build_cal_step(const dt_model_t *m) {
     dt_rect(35, y + 31, 2, 2, T->bg);
     const char *msg = NULL;
     int warn = m->cal_warn;
+#ifdef DT_FV3_TOOLBOX
+    if(warn==5) {
+      dt_text(60,y+12,&dt_font_big,T->warn,DT_LEFT,"Calibration failed");
+      msg="Receiver, standards or grid invalid. Retry or select a wider range.";
+    } else
+#endif
     if (warn == 4) {
       bool alike = m->cal_step == 2;                 // found at the LOAD step: which of the two was wrong is not known
       dt_text(60, y + 12, &dt_font_big, T->warn, DT_LEFT, alike ? "OPEN and LOAD match" : "OPEN read like a LOAD");

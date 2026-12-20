@@ -85,3 +85,24 @@ static inline uint32_t rf_fv3_uniform_step(uint32_t lo, uint32_t hi, unsigned n,
   }
   return step;
 }
+
+/* Actual commanded grid; exact endpoints for calibrated transmission and TDR. */
+static inline uint32_t rf_fv3_grid_hz(uint32_t lo,uint32_t hi,unsigned n,unsigned i,bool lmx) {
+  return rf_fv3_effective_hz(rf_grid_hz(lo,hi,n,i),lmx);
+}
+static inline bool rf_fv3_exact_grid(uint32_t lo,uint32_t hi,unsigned n,bool lmx) {
+  return rf_fv3_effective_hz(lo,lmx)==lo && rf_fv3_effective_hz(hi,lmx)==hi &&
+    rf_fv3_uniform_step(lo,hi,n,lmx)!=0;
+}
+static inline unsigned rf_fv3_cal_points(uint32_t lo,uint32_t hi,unsigned max,bool lmx) {
+  lo=rf_fv3_effective_hz(lo,lmx); hi=rf_fv3_effective_hz(hi,lmx);
+  for(unsigned n=max;n>=RF_LOCAL_MIN_POINTS;n--)
+    if(rf_fv3_exact_grid(lo,hi,n,lmx)) return n;
+  return 0;
+}
+static inline bool rf_fv3_distinct_grid(uint32_t lo,uint32_t hi,unsigned n,bool lmx) {
+  if(!rf_grid_valid(lo,hi,n,RF_FV3_MIN_HZ,RF_FV3_MAX_HZ,2,RF_LOCAL_MAX_POINTS)) return false;
+  for(unsigned i=1;i<n;i++)
+    if(rf_fv3_grid_hz(lo,hi,n,i,lmx)<=rf_fv3_grid_hz(lo,hi,n,i-1,lmx)) return false;
+  return true;
+}

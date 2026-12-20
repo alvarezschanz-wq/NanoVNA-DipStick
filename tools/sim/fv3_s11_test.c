@@ -13,6 +13,7 @@ typedef uint32_t freq_t;
 enum { ETERM_ED, ETERM_ES, ETERM_ER };
 #define CALSTAT_APPLY 0x100
 #define N 3
+#define SWEEP_POINTS_MAX 201
 static uint32_t frequency0, frequency1, cal_frequency0, cal_frequency1;
 static uint16_t sweep_points, cal_sweep_points, cal_status;
 static uint32_t sweep_nsamp = 900;
@@ -21,6 +22,10 @@ static unsigned operation_requested;
 static uint32_t commanded;
 static float complex physical_gamma;
 static unsigned mirror;
+#ifdef DT_FV3_TOOLBOX
+static int lmx=1, fail_at, calls;
+int rf_v3_lmx(void) { return lmx; }
+#endif
 
 static float complex terms(unsigned k, uint32_t f) {
     const float x = (f - 1000000u)/2000000.0f;
@@ -37,6 +42,9 @@ static float complex raw_at(uint32_t f) {
 void rf_set_freq(uint32_t f) { commanded=f; }
 int rf_measure_s11(cf_t *g, uint32_t nsamp) {
     (void)nsamp;
+#ifdef DT_FV3_TOOLBOX
+    if(fail_at && ++calls==fail_at) return 0;
+#endif
     float complex v=raw_at(commanded);
     g->re=crealf(v); g->im=cimagf(v);
     return 1;
@@ -96,5 +104,14 @@ int main(void) {
     /* Open, short: 10000 and 0 ohm test practical near-open/short. */
     check_load(10000.0f);
     check_load(0.0f);
+#ifdef DT_FV3_TOOLBOX
+    float saved[sizeof measured/sizeof(float)]; memcpy(saved,measured,sizeof measured);
+    fail_at=2; calls=0; assert(!sweep(false) && fv3_rf_failed && !memcmp(saved,measured,sizeof measured));
+    fail_at=0; lmx=0; frequency0=1000000; frequency1=1010000; cal_frequency0=1000000; cal_frequency1=1010000;
+    assert(!sweep(false) && fv3_rf_failed);
+    assert(rf_fv3_cal_points(1500000,31000000,201,false)==119);
+    assert(rf_fv3_exact_grid(45000000,1300000000,126,false));
+    puts("PASS F3 failed point atomicity, duplicate calibration rejection and MAX grids");
+#endif
     puts("PASS production sweep: RAW unmodified, same/interpolated SOL, R/X sign, calibration bytes invariant");
 }

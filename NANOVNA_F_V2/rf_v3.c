@@ -29,9 +29,10 @@
  *   PA8                          high while measuring (the stock firmware does the same)
  *
  * Not known yet: which of the two readings is the reference and which the test port (taken here as
- * first = reference; a calibration corrects it either way), and the port 2 (S21) switch setting.
+ * first = reference). PORT 2 switching follows upstream test2; validate ratio and gain on hardware.
  */
 #include <math.h>
+#include <stddef.h>
 #include "rf.h"
 
 #define XTAL      24000000u
@@ -273,6 +274,13 @@ static void sw_bridge(int s) {
   PIN_SET(GPIOC, 3, s == SW_REF);
   PIN_LO(GPIOC, 4); PIN_LO(GPIOC, 5); PIN_LO(GPIOA, 1); PIN_LO(GPIOA, 5);
 }
+/* PORT 2 switch sequence and shared gain strategy adapted from Dude Tested,
+ * upstream fv3-20-test2 12ca494ac21a6ca04be69b7816a3f58e538c5501 (GPLv3).
+ * Keep the reference / reflection switch state unchanged. */
+static void sw_port2(void) {
+  PIN_LO(GPIOC,3); PIN_HI(GPIOC,4); PIN_HI(GPIOC,5);
+  PIN_HI(GPIOA,1); PIN_HI(GPIOA,5);
+}
 static uint8_t gain;             /* 0 (lowest) .. 3; kept from one point to the next */
 static void sw_gain(int g) { PIN_SET(GPIOC, 1, g & 2); PIN_SET(GPIOC, 2, g & 1); }
 
@@ -412,7 +420,7 @@ void rf_set_freq(uint32_t f) {
 
 /* Reference then test port, back to back, both at the same receiver gain. The gain follows the
    signal: down when a reading comes near the converter's limits, up when both readings are small. */
-static int measure_pair(cf_t *ref, cf_t *dut, uint32_t n, int *lo, int *hi) {
+static int measure_set(cf_t *ref, cf_t *dut, cf_t *thr, uint32_t n, int *lo, int *hi) {
   int lowered = 0;
   adc_dead = 0;
   for (int tries = 0; ; tries++) {
@@ -423,6 +431,13 @@ static int measure_pair(cf_t *ref, cf_t *dut, uint32_t n, int *lo, int *hi) {
     adc_skip(SETTLE); adc_acc(n, dut, &l2, &h2);
     if (l2 < l1) l1 = l2;
     if (h2 > h1) h1 = h2;
+    if (thr) {
+      int l3,h3;
+      sw_port2(); adc_skip(SETTLE); adc_acc(n,thr,&l3,&h3);
+      sw_bridge(SW_DUT); adc_skip(SETTLE);
+      if(l3<l1) l1=l3;
+      if(h3>h1) h1=h3;
+    }
     if (lo) *lo = l1;
     if (hi) *hi = h1;
     if (adc_dead || tries >= 4) break;
@@ -431,8 +446,26 @@ static int measure_pair(cf_t *ref, cf_t *dut, uint32_t n, int *lo, int *hi) {
     else break;
     sw_gain(gain); rd = adc_wr(); adc_skip(SETTLE_GAIN);
   }
-  return !adc_dead;
+  sw_bridge(SW_DUT);
+  return !adc_dead && (!lo || *lo>0) && (!hi || *hi<4095);
 }
+static int measure_pair(cf_t *ref,cf_t *dut,uint32_t n,int *lo,int *hi) {
+  int l,h; int ok=measure_set(ref,dut,NULL,n,&l,&h);
+  if(lo) *lo=l;
+  if(hi) *hi=h;
+  return ok;
+}
+#if RF_CAP_TOOLBOX_S21
+int rf_measure_s21(cf_t *g,uint32_t n) {
+  cf_t ref,dut,thr; int lo,hi;
+  int ok=measure_set(&ref,&dut,&thr,n,&lo,&hi);
+  float d=ref.re*ref.re+ref.im*ref.im;
+  if(!ok || lo<=50 || hi>=4050 || !(d>0) || !isfinite(d)) return 0;
+  g->re=(thr.re*ref.re+thr.im*ref.im)/d;
+  g->im=(thr.im*ref.re-thr.re*ref.im)/d;
+  return rf_complex_valid(g->re,g->im);
+}
+#endif
 
 void rf_measure(rf_meas_t *m, uint32_t n) {
   m->ok = measure_pair(&m->ref, &m->dut, n, &m->lo, &m->hi);
@@ -446,7 +479,7 @@ int rf_measure_s11(cf_t *g, uint32_t n) {
   if (!ok || d <= 0) { g->re = g->im = 0; return 0; }
   g->re = (dut.re * ref.re + dut.im * ref.im) / d;
   g->im = (dut.im * ref.re - dut.re * ref.im) / d;
-  return 1;
+  return rf_complex_valid(g->re,g->im);
 }
 
 float rf_level_db(const cf_t *z, uint32_t n) {

@@ -2,7 +2,11 @@
  * S21 uses formerly unused rows 3/4, plus a self-checking trailer in slot padding.
  * No new flash pages; an S21-only slot has no valid S11 header. GPL-3.0-or-later. */
 #include "s21_math.h"
+#ifdef DT_FV3_TOOLBOX
+#define S21_MAGIC 0x33325346u /* F3-only calibration ABI */
+#else
 #define S21_MAGIC 0x31325346u
+#endif
 #define S21_ISO 4
 #define S21_TRACK 3
 #define S21_SLOT_BYTES 0x2000u

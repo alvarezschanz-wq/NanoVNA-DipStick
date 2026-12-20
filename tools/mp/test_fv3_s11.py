@@ -24,14 +24,14 @@ def section(start, stop):
     return src[a:b]
 
 code = (
-    section("static freq_t getFrequency(int i) {", "static freq_t getFrequencyStep(void)")
+    section("#ifdef DT_FV3_TOOLBOX\nstatic bool fv3_rf_failed;", "static freq_t getFrequencyStep(void)")
     + section("static void apply_error_term(float d[2]", "// Error terms at f,")
     + section("static void cal_interpolate(freq_t f,", "// One sweep into measured[0].")
-    + section("static bool sweep(bool break_on_operation) {", "static void dt_sweep_now(")
+    + section("static bool sweep(bool break_on_operation) {", "#ifdef DT_FV3_TOOLBOX\nstatic bool dt_sweep_now(")
 )
 
 profiles = {
-    "F3": ["DT_FV3", "DT_FV2"],
+    "F3": ["DT_FV3", "DT_FV2", "DT_FV3_TOOLBOX"],
     "F2-RevD": ["DT_FV2"],
     "F2-RevC": ["DT_FV2", "DT_FV2_REVC"],
     "F1": ["DT_F1", "DT_FV2", "DT_FV2_REVC", "DT_F1_S21"],

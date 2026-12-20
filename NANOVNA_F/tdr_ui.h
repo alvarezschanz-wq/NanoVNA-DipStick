@@ -23,7 +23,11 @@ static const properties_t *dt_tdr_sol(unsigned band) {
   if (!p || (p->_cal_status&sol)!=sol || p->_reserved==DT_CAL_STARTER ||
       p->_cal_frequency0!=lo || p->_cal_frequency1!=hi ||
       p->_cal_sweep_points<SWEEP_POINTS_MIN || p->_cal_sweep_points>SWEEP_POINTS_MAX ||
+#ifdef DT_FV3_TOOLBOX
+      !rf_fv3_exact_grid(p->_cal_frequency0,p->_cal_frequency1,p->_cal_sweep_points,rf_v3_lmx())) return NULL;
+#else
       !rf_uniform_step(p->_cal_frequency0,p->_cal_frequency1,p->_cal_sweep_points)) return NULL;
+#endif
   return p;
 }
 static void dt_tdr_open(void) {

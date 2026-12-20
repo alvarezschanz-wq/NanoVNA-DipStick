@@ -166,6 +166,16 @@ def build_and_test(target, source, evidence, jobs, metrics, h4_version):
         run([exe, *args], sim, evidence / "sim.log", env)
         if b"ALL PASSED: 0 failure(s)" not in (evidence / "sim.log").read_bytes():
             raise RuntimeError("simulator did not report passing functional tests")
+        if target == "fv3" and (source / "tools/mp/test_fv3_receiver.py").exists():
+            ds = ["-DDT_V2","-DDT_FV2","-DDT_SCALE2=3","-DDT_FV3","-DDT_FV3_TOOLBOX"]
+            gfx = ["../../vna_modules/dt_screens.c","../../vna_modules/dt_gfx.c",font,"-lm"]
+            opts = ["gcc","-O1","-g","-w","-fno-strict-aliasing","-fsanitize=undefined",
+                    "-fno-sanitize-recover=undefined",*ds,"-I../..","-I../../vna_modules","-I../../NANOVNA_F_V2"]
+            for test, src in (("fv3-toolbox-ui","dt_sim.c"),("fv3-s21-storage-filter","s21_f1_test.c")):
+                testexe = sim / "out" / test
+                run([*opts,"-o",testexe,src,*gfx],sim,evidence/f"{test}-build.log")
+                run([testexe],sim,evidence/f"{test}.log")
+            run([sys.executable,source/"tools/mp/test_fv3_receiver.py"],source,evidence/"fv3-receiver.log")
         if target == "h4":
             compare_h4(source, evidence, metrics)
             storage = sim / "out/mp-storage"
@@ -183,7 +193,7 @@ def build_and_test(target, source, evidence, jobs, metrics, h4_version):
                     evidence / "fv3-s11-native.log")
                 run([sys.executable, source / "tools/mp/test_fv3_image.py"], source,
                     evidence / "fv3-image-tests.log")
-                run([sys.executable, source / "tools/pc/check_fv3_mp2a_image.py", image], source,
+                run([sys.executable, (source / "tools/pc/check_fv3_toolbox_image.py" if (source / "tools/pc/check_fv3_toolbox_image.py").exists() else source / "tools/pc/check_fv3_mp2a_image.py"), image], source,
                     evidence / "fv3-image-check.log")
             run(["make", "-C", directory, "v3check"], source, evidence / "v3check-build.log")
             for variant in (0, 1):

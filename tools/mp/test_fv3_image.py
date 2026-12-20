@@ -5,7 +5,7 @@ import sys
 import unittest
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]/"pc"))
-from check_fv3_mp2a_image import BASE, STACK, MAX_SIZE, MARKERS, validate
+from check_fv3_toolbox_image import BASE, STACK, MAX_SIZE, MARKERS, validate
 
 def synthetic(sp=STACK, reset=BASE+9, markers=MARKERS):
     data=struct.pack("<II", sp, reset)+b"\0".join(markers)

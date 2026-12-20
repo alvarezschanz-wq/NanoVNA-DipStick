@@ -14,6 +14,7 @@ cases = {
     "FV2D": ("DT_FV2", (0,0,0,0,0,0,0,101)),
     "FV2C": ("DT_FV2 DT_FV2_REVC", (0,0,0,0,0,0,0,101)),
     "FV3": ("DT_FV2 DT_FV3", (0,0,0,0,0,0,0,101)),
+    "FV3-Toolbox": ("DT_FV2 DT_FV3 DT_FV3_TOOLBOX", (1,1,1,1,0,0,1,201)),
     "H4": ("NANOVNA_F303", (1,0,0,0,0,1,0,101)),
 }
 names = ("S21_VECTOR","TOOLBOX_S21","FILTER_UI","TDR_UI","PC_LINK","USB_CDC","S21_STORAGE","CHART_POINTS")

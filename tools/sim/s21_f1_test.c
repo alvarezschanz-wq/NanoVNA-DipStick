@@ -16,7 +16,13 @@
 #define SWEEP_POINTS_MIN 21
 #define SAVEAREA_MAX 5
 #define FREQUENCY_MIN 50000u
+#ifdef DT_FV3_TOOLBOX
+#define FREQUENCY_MAX 3000000000u
+static int lmx=1;
+int rf_v3_lmx(void) { return lmx; }
+#else
 #define FREQUENCY_MAX 1300000000u
+#endif
 #define FV2_MAGIC 0x44543246u
 #define BASE 0x0803c000u
 #define SLOT_ADDR(i) (BASE+0x1000u+(uint32_t)(i)*0x2000u)
@@ -122,7 +128,9 @@ static void cal_interpolate(freq_t f, float c[3][2]) {
     }
 }
 
+#ifndef DT_FV3_TOOLBOX
 #include "../../NANOVNA_F/pc_rf.h"
+#endif
 
 static uint32_t gfx_mem[(8020+(sizeof(void*)-4)*2*150)/4];
 static uint8_t fb[DT_DH][DT_DW][3];
@@ -205,7 +213,14 @@ int main(void) {
   assert(!memcmp(&current_props,&baseline,sizeof baseline));
   puts("PASS old S11 preserved byte-for-byte in header and first three tables; no write before valid THRU");
   dt_go(V_S21_CHART,0); rf_mode=2; assert(dt_s21_sweep(false)); assert(T21.have && T21.calibrated);
+#ifdef DT_FV3_TOOLBOX
+  assert(fabsf(S21_LIVE[100][0]-.5f)<1e-6 && fabsf(S21_LIVE[100][1]-.25f)<1e-6);
+  T21.n=101; assert(!dt_s21_cover()); T21.n=201; assert(dt_s21_cover());
+  lmx=0; assert(!dt_s21_scan(S21_SCAN,NSAMP_SWEEP,false,NULL));
+  lmx=1;
+#else
   assert(fabsf(S21_LIVE[100][0]-.5f)<1e-6 && fabsf(S21_LIVE[100][1]+.25f)<1e-6);
+#endif
   screenshot("s21_logmag.ppm"); T21.phase=1; screenshot("s21_phase.ppm");
   float before=S21_LIVE[0][0]; abort_at=2; scans=0; operation_requested=0; rf_mode=1;
   assert(!dt_s21_sweep(true)); assert(T21.have && S21_LIVE[0][0]==before);
@@ -258,6 +273,7 @@ int main(void) {
   dt_render(); assert(fabsf(S21_LIVE[10][0]-.5f)<1e-6);
   assert(!memcmp(measured[0],s11_sentinel,sizeof s11_sentinel));
   puts("PASS shared drawing / flash scratch, short-grid calibration, S11 measurement buffer untouched");
+#ifndef DT_FV3_TOOLBOX
   for(unsigned theme=0;theme<5;theme++) {
     memset(&M,0,sizeof M); M.theme=theme; M.screen=DT_SCR_HELP; M.title="PC LINK"; M.cal=-1; M.battery=87; M.note=F1_USB_NOTE;
     dt_gfx_set_memory(gfx_mem,sizeof gfx_mem); dt_screen_build(&M);
@@ -286,7 +302,8 @@ int main(void) {
   assert(erase_count==writes&&!memcmp(&local,&current_props,sizeof local));
   puts("PASS remote RF adapter, known S11/S21 correction, raw mode, out-of-range rejection and no Flash writes");
 
-#ifdef DT_F1_FILTER
+#endif
+#if RF_CAP_FILTER_UI
   /* Integrated S21 model + calibration/RF adapter + physical renderer. */
   T21.lo=4431000;T21.hi=4433000;T21.n=201;T21.mk=100;T21.filter_type=FC_AUTO;
   dt_go(V_S21_SETUP,8);dt_render();assert(M.n_items==9 && !strcmp(M.items[8].value,"AUTO"));
