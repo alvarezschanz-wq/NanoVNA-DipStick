@@ -94,6 +94,11 @@ static void ep_send(unsigned ep,unsigned addr,const uint8_t *p,unsigned n) {
 }
 #include "pc_protocol.h"
 static void bulk_clear(void) { pc_reset(); rx_n=rx_pos=rx_pending=tx_busy=swallow_lf=overflow=line_n=reply_zlp=0; reply=0; }
+static void control_clear(void) {
+  ctrl_ptr=NULL;ctrl_left=ctrl_zlp=ctrl_out=ctrl_status=0;pending_addr=pending_cfg=0xff;
+}
+/* Only software state: safe after the USB peripheral clock is disabled. */
+static void session_clear(void) { configured=0;bulk_clear();control_clear(); }
 static void set_config(uint8_t value) {
   configured=value; bulk_clear();
   ep_init(1,0,value ? RX_VALID|TX_NAK : 0);
@@ -106,7 +111,7 @@ static void bus_reset(void) {
   BD(2,0)=EP2_TX; BD(2,2)=0; BD(2,4)=0; BD(2,6)=0;
   for(unsigned i=3;i<8;i++) ep_init(i,0,0);
   ep_init(0,0x200,RX_VALID|TX_NAK); set_config(0);
-  ctrl_left=ctrl_zlp=ctrl_out=ctrl_status=0; pending_addr=pending_cfg=0xff;
+  control_clear();
   const uint8_t def[]={0x00,0xc2,1,0,0,0,8}; memcpy(coding,def,7);
 }
 static void ctrl_next(void) {
@@ -239,5 +244,6 @@ void f1_usb_stop(void) {
   PIN_LO(GPIOC,10);delay_ms(30);
   CNTR=3;ISTR=0;APB1ENR&=~(1u<<23);
   pin_mode(GPIOA,11,old_dm);pin_mode(GPIOA,12,old_dp);
+  session_clear(); /* discard pending command, scan, stream and correction mode */
 }
 #endif

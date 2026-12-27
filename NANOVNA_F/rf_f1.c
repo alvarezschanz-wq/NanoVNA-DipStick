@@ -25,12 +25,14 @@
 #include "rf.h"
 
 #define RCC_AHBENR   REG(0x40021014)
+#define RCC_APB1RSTR REG(0x40021010)
 #define RCC_APB1ENR  REG(0x4002101C)
 #define SPI2_CR2     REG(0x40003804)
 #define SPI2_SR      REG(0x40003808)
 #define SPI2_DR_ADDR 0x4000380C
 #define SPI2_I2SCFGR REG(0x4000381C)
 #define SPI2_I2SPR   REG(0x40003820)
+#define DMA_IFCR     REG(0x40020004)
 #define DMA_CCR4     REG(0x40020044)
 #define DMA_CNDTR4   REG(0x40020048)
 #define DMA_CPAR4    REG(0x4002004C)
@@ -198,7 +200,10 @@ int rf_init(void) {
   tlv320aic3204_select_in3();                   /* right channel = reflection */
   if (i2s_start()) flags |= RF_ADC_RUNNING;
   rd = i2s_wr();
-  cur_freq = 0; gain_band = -1;
+  cur_freq = 0; gain_band = -1; dead = 0;
+#ifdef DT_F1_S21
+  rf_path = -1; /* codec was reset: never trust the old selector shadow */
+#endif
   return flags;
 }
 
@@ -262,5 +267,27 @@ int rf_measure_s21(cf_t *g, uint32_t n) {
   g->re=(dut.re*ref.re+dut.im*ref.im)/d;
   g->im=(dut.im*ref.re-dut.re*ref.im)/d;
   return isfinite(g->re)&&isfinite(g->im);
+}
+#endif
+
+#ifdef DT_F1_USB
+/* Return ownership of RF to the local UI after USB has been detached.
+ * Re-use the cold-start RF sequence, not a system reset: samples, clocks,
+ * codec and tuning caches only. No configuration, Flash or calibration I/O.
+ * This runs once per exit, including an interrupted scan. */
+int rf_restore_after_pc(uint32_t local_freq) {
+  /* Stop the old I2S receive stream before resetting the peripheral/chip.
+   * DMA1 channel 4 belongs to SPI2 RX on F1. Do not reset DMA1 globally. */
+  SPI2_CR2 &= ~1u;
+  SPI2_I2SCFGR = 0;
+  DMA_CCR4 = 0;
+  DMA_IFCR = 0xfu << 12;
+  RCC_APB1RSTR |= 1u << 14;
+  RCC_APB1RSTR &= ~(1u << 14);
+  const int required = RF_ADC_RUNNING | RF_SI5351_FOUND;
+  if ((rf_init() & required) != required) return 0;
+  if (!rf_select_path(0)) return 0; /* force reflection and discard settling samples */
+  rf_set_freq(local_freq);          /* restore the local grid's first frequency */
+  return !dead;
 }
 #endif

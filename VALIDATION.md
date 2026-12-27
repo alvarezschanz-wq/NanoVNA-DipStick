@@ -1,4 +1,6 @@
-# Validation and known limitations — RC4
+# Validation and known limitations — RC5
+
+**RC5:** reported intermittent loss of standalone S21 after closing a PC Link session, resolved by reboot with calibrations retained. RC5 performs an RF-only warm restart and invalidates volatile session/results. Host tests and ARM structural build pass; the maintainer reported successful hardware validation on 2026-12-27. The exact physical root cause remains unproven; the result is functional acceptance, not a metrology certification. See the [RC5 acceptance record](verification/rc05/README.md).
 
 **RC4 integrates UX1–UX3, all maintainer-tested.** The exact RC4 image must separately pass the build and physical release gate: [RC4 final image](verification/rc04/final-image.md). Historical RC3 remains available for rollback.
 

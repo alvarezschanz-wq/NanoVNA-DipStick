@@ -94,8 +94,14 @@ const uint8_t si5351_configs[] = {
     只打开 CLK2 输出 8MHz
 =======================================
 */
+/* The hardware is also initialized on leave-PC-Link in the F1 build.
+ * Reset the cached PLL bands together with the physical chip. */
+int current_band = -1;
+int current_band_c0 = -1;
+int current_band_c1 = -1;
 void si5351_init(void)
 {
+  current_band = current_band_c0 = current_band_c1 = -1;
   const uint8_t *p = si5351_configs;
   while (*p) {
     uint8_t len = *p++;
@@ -369,9 +375,7 @@ si5351_set_frequency(int channel, int freq, uint8_t drive_strength)
   }
 }
 
-int current_band = -1;
-int current_band_c0 = -1;
-int current_band_c1 = -1;
+
 
 /*
  * configure output as follows:

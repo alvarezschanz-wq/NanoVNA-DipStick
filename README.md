@@ -1,6 +1,6 @@
 # DipStick-F RF Toolbox
 
-**Extended firmware for the original NanoVNA-F (first generation)** · **v0.4.0-RC4**
+**Extended firmware for the original NanoVNA-F (first generation)** · **v0.4.0-RC5**
 
 **Independent community build, not an official DipStick release.** Maintained by Leonardo (LU1WBA); report RF Toolbox issues in [this fork](https://github.com/alvarezschanz-wq/NanoVNA-DipStick/issues), not upstream.
 
@@ -13,7 +13,7 @@ RF Toolbox extends the original [NanoVNA-DipStick](https://github.com/HamRadioDu
 | Capability | Benefit |
 |---|---|
 | Vector S21 transmission | Use both RF ports to measure the magnitude and phase of passive RF networks, with transmission calibration, without a PC. |
-| USB PC Link | Use NanoVNA Saver for segmented sweeps, detailed computer-assisted analysis and measurement documentation. |
+| USB PC Link | Use NanoVNA Saver or [DipDesk RF Toolbox](https://github.com/alvarezschanz-wq/DipDesk) for segmented sweeps, computer-assisted analysis and documentation. |
 | Universal Filter Check | Reduce manual calculations when characterizing LPF, HPF, BPF and BRF responses; automatic classification or manual selection. |
 | Graphical TDR with Auto Range | Locate reflections in coaxial cables and transmission lines without manually configuring sweep frequencies. Select the cable or velocity factor and measure; switch between acquired distance views without repeating the sweep. Estimate peaks and zoom locally. |
 
@@ -44,6 +44,8 @@ The [complete illustrated user manual](USER-MANUAL.md) includes step-by-step cal
 ## Compatibility and status
 
 > **Only for the original NanoVNA-F v1 based on STM32F103VE, using the F1 build. Do not flash this image onto NanoVNA-F V2/V3, H or H4.** Other hardware targets in the inherited source tree are not part of this release's validation.
+
+**RC5 is a focused F1 PC Link exit-recovery release candidate** based on the exact RC4 source. It clears volatile remote results and reinitializes the RF receiver and tuning shadows when leaving the modal PC Link session. No change to PC Link 0.3.0, stored calibration formats or measurement algorithms. LU1WBA reported successful F1 hardware acceptance on 2026-12-27; see [RC5 validation record and checklist](verification/rc05/README.md).
 
 RC4 consolidates the maintainer-tested UX1, UX2 and UX3: lossless font packing, clearer SOL states, cancel recovery, global units and the RF Toolbox menu. RC3 TDR peak estimation and zoom are retained. Filter Check remains under **RF Toolbox → Transmission S21 → Filter Check**. See [validation](VALIDATION.md) and the [RC4 image record](verification/rc04/final-image.md) for the exact build status. A host-side calibration issue in Saver 0.6.8/0.7.3 is documented in [issue #866](https://github.com/NanoVNA-Saver/nanovna-saver/issues/866); no firmware change is required. Read the [known limitations](VALIDATION.md) and [installation instructions](BUILD.md) before updating the instrument.
 

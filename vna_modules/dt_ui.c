@@ -114,7 +114,7 @@ enum { A_SMITH, A_RX, A_COAXT,
 #elif defined(DT_F1)              // original NanoVNA-F: its own version number (the same number is in NANOVNA_F/Makefile)
 #undef DT_FV2_VERSION
 #if defined(DT_F1_TDR)
-#define DT_FV2_VERSION "V0.4.0-RC4"
+#define DT_FV2_VERSION "V0.4.0-RC5"
 #elif defined(DT_F1_FILTER)
 #define DT_FV2_VERSION "V0.4-RFa2d"
 #elif defined(DT_F1_USB)
@@ -267,6 +267,10 @@ static struct {
 static const freq_t dt_tune_steps[] = {100, 1000, 10000, 100000, 1000000};
 #define DT_TUNE_STEPS (int)(sizeof dt_tune_steps / sizeof dt_tune_steps[0])
 
+#ifdef DT_F1_USB
+/* Volatile diagnostic only; no saved settings or calibration layout changes. */
+static bool dt_pc_restore_failed;
+#endif
 static dt_model_t M;
 static char dt_cal_name[12];
 static char dt_multi_txt[DT_MULTI_MAX][20];
@@ -714,6 +718,10 @@ static void dt_build_model(void) {
 #endif
     M.n_items = A_COUNT;
     M.note = dt_adv_notes[U.sel < A_COUNT ? U.sel : 0];
+#ifdef DT_F1_USB
+    if (U.sel==A_PC_LINK && dt_pc_restore_failed)
+      M.note="RF restart failed. Retry PC Link or restart the instrument.";
+#endif
     dt_set_keys("MENU", "UP", "DOWN", "OPEN");
     break;
   }

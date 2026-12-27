@@ -1,6 +1,6 @@
 # DipStick-F RF Toolbox — Manual de usuario
 
-**Firmware v0.4.0-RC4 · NanoVNA-F original (primera generación, STM32F103VE)**
+**Firmware v0.4.0-RC5 · NanoVNA-F original (primera generación, STM32F103VE)**
 
 Compilación independiente de LU1WBA. Reportar problemas en [RF Toolbox](https://github.com/alvarezschanz-wq/NanoVNA-DipStick/issues).
 
@@ -206,6 +206,8 @@ PC Link entrega temporalmente a la computadora el control de las frecuencias y a
 4. Ingresar Start/Stop en Saver dentro de 50 kHz–1300 MHz. Comenzar con un barrido único. El equipo admite 2–201 puntos por segmento; Saver puede combinar varios segmentos (se ensayaron 10 y 20). Más segmentos incrementan el tiempo de adquisición.
 5. Para medir calibrado, utilizar el procedimiento de calibración de Saver con los estándares y planos de referencia adecuados, siguiendo la documentación de su propia interfaz. Elegir las gráficas S11 y/o S21 y guardar/exportar según las prestaciones de Saver. Recalibrar si el cambio de rango o conexiones lo requiere.
 6. Para medir continuamente utilizar la opción de barrido continuo de Saver. Detener la adquisición antes de desconectar. Desconectar desde Saver, retirar el USB y pulsar el **botón físico central** para retornar a RF Toolbox. Retirar el cable por sí solo no abandona la pantalla modal. En operación normal no hace falta reiniciar.
+El mismo protocolo PC Link 0.3.0 permite usar [DipDesk RF Toolbox RC1](https://github.com/alvarezschanz-wq/DipDesk), con corrección en la PC. Detener el barrido, pulsar DISCONNECT, desconectar el USB y pulsar el botón físico central. RC5 descarta los resultados remotos y reinicializa solamente el subsistema RF al salir; no altera los registros locales de calibración. Esperar el retorno al menú RF Toolbox antes de medir. Si aparece "RF restart failed", documentarlo, reintentar PC Link o reiniciar y reportar la secuencia. Falta la aceptación física de RC5.
+
 
 ### 5.2 Elegir una única estrategia de corrección
 

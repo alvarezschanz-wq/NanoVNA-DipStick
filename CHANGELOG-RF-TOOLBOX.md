@@ -1,5 +1,12 @@
 # RF Toolbox changelog
 
+## v0.4.0-RC5 — release candidate, F1 hardware accepted by maintainer
+
+- F1 only: detach PC Link, discard CDC command/scan/stream and PC correction state, invalidate shared S11/S21 samples and incomplete S21 ISO state. Preserve local grid, slot, calibration tables and Flash.
+- Warm RF restart on exit: stop only SPI2/I2S RX and DMA1 channel 4, reset SPI2, reuse the established RF initialization, invalidate synth/codec shadows, force reflection and restore local start frequency. Report a failed restart in the RF Toolbox menu.
+- Preserve protocol 0.3.0, USB identity, bootloader/linker, Flash layout and measurement algorithms. Compatible in protocol with DipDesk RF Toolbox RC1 and NanoVNA Saver; F1 physical regression reported successful by LU1WBA on 2026-12-27.
+- Extend native USB/S21 regression tests and add mocked I2C tests of the actual Si5351/AIC3204 cache reinitialization. See [RC5 record](verification/rc05/README.md).
+
 ## v0.4.0-RC4 — release candidate
 
 - Consolidate hardware-tested UX1/UX2/UX3: lossless F1 big-font RLE; clearer calibration state and SOL cancel recovery; correct Tune coverage; global Metric/Imperial; RF Toolbox menu and consistent TDR axes; exact volatile Coax Test length.

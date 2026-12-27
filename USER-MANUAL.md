@@ -1,6 +1,6 @@
 # DipStick-F RF Toolbox — User manual
 
-**Firmware v0.4.0-RC4 · Original NanoVNA-F (first generation, STM32F103VE)**
+**Firmware v0.4.0-RC5 · Original NanoVNA-F (first generation, STM32F103VE)**
 
 Independent build maintained by LU1WBA. Report issues in the [RF Toolbox fork](https://github.com/alvarezschanz-wq/NanoVNA-DipStick/issues).
 
@@ -204,6 +204,8 @@ PC Link temporarily gives the computer control of sweep frequency and data acqui
 4. Enter the desired sweep Start/Stop in Saver, within 50 kHz–1300 MHz. Start a single sweep. The device accepts 2–201 points per segment; Saver can combine multiple segments (10 and 20 segments have been tested). More segments increase acquisition time.
 5. For calibrated measurements, use Saver's calibration workflow with the appropriate standards and reference planes; follow its own UI documentation. Configure the plots for S11 and/or S21 and save/export using Saver's supported features. Repeat calibration if changing the sweep or connection requires it.
 6. For continuous measurements use Saver's continuous sweep option. Stop acquisition before disconnecting. Disconnect in Saver, unplug USB, then press the **physical middle button** to return to RF Toolbox. Simply unplugging the cable does not exit the modal screen. No reboot is required in normal operation.
+The same PC Link 0.3.0 protocol supports [DipDesk RF Toolbox RC1](https://github.com/alvarezschanz-wq/DipDesk) with host correction. Stop acquisition, click DISCONNECT, unplug USB and press the hardware middle key. RC5 discards remote samples and restarts only the RF subsystem on exit; local calibration records are not altered. Allow the RF Toolbox menu to return before starting a local sweep. If "RF restart failed" appears, record it, retry PC Link or reboot; report the sequence. Physical RC5 acceptance is pending.
+
 
 ### 5.2 Choose exactly one correction strategy
 

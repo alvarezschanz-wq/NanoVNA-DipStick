@@ -259,7 +259,7 @@ static int dt_sim_f1_nav(void) {
 #endif
   const uint8_t id[]={0,0x80,0};dt_fv2_set_lcd(id);dt_go(V_ABOUT,0);dt_build_model();
 #ifdef DT_F1_TDR
-  expect("About build identity",strstr(M.version,"V0.4.0-RC4")!=NULL);
+  expect("About build identity",strstr(M.version,"V0.4.0-RC5")!=NULL);
   dt_render();expect("About fits graphics arena",!dt_gfx_overflow());shot("about_rc3");
 #else
   expect("About build identity",strstr(M.version,"V0.4-RFa2d")!=NULL);

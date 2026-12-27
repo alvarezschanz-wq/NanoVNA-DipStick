@@ -119,8 +119,13 @@ void tlv320aic3204_init(void)
 
 // CODEC_CLKIN = NDAC * MDAC * DOSR * DAC_FS
 // CODEC_CLKIN = NADC * MADC * AOSR * ADC_FS
+/* The codec reset clears the physical gains. Force the next gain write
+ * after warm initialization even if the requested gain has not changed. */
+int g_lgainOld = 0;
+int g_rgainOld = 0;
 void tlv320aic3204_init_slave(void)
 {
+  g_lgainOld = g_rgainOld = -1;
   I2CWrite(AIC3204_ADDR, 0x00, 0x00); /* Initialize to Page 0 */
   I2CWrite(AIC3204_ADDR, 0x01, 0x01); /* Initialize the device through software reset */
 
@@ -382,8 +387,7 @@ void tlv320aic3204_config_adc_filter(void)
     RIGHT Reflection/Transmission
 =======================================
 */
-int g_lgainOld = 0;
-int g_rgainOld = 0;
+
 void tlv320aic3204_set_gain(int lgain, int rgain)
 {
   if (lgain < 0)

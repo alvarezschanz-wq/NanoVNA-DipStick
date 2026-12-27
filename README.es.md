@@ -1,6 +1,6 @@
 # DipStick-F RF Toolbox
 
-**Firmware ampliado para el NanoVNA-F original (primera generación)** · **v0.4.0-RC4**
+**Firmware ampliado para el NanoVNA-F original (primera generación)** · **v0.4.0-RC5**
 
 **Firmware comunitario independiente, no es una versión oficial de DipStick.** Mantenido por Leonardo (LU1WBA); reportar problemas de RF Toolbox en [este fork](https://github.com/alvarezschanz-wq/NanoVNA-DipStick/issues), no en el repositorio original.
 
@@ -11,7 +11,7 @@ RF Toolbox es una extensión independiente del firmware libre [NanoVNA-DipStick]
 | Herramienta | Motivación y beneficio |
 |---|---|
 | Transmission S21 | Aprovechar ambos puertos para medir magnitud y fase de redes de RF, con calibración de transmisión, sin computadora. |
-| USB PC Link | Facilitar el análisis, los barridos segmentados y la documentación de mediciones con NanoVNA Saver. |
+| USB PC Link | Facilitar el análisis, los barridos segmentados y la documentación de mediciones con NanoVNA Saver o [DipDesk RF Toolbox](https://github.com/alvarezschanz-wq/DipDesk). |
 | Filter Check universal | Reducir cálculos manuales al caracterizar filtros LPF, HPF, BPF y BRF, con identificación automática o selección manual. |
 | TDR gráfico Auto Range | Localizar discontinuidades en líneas de transmisión. Seleccionar el coaxial o VF y medir; el equipo adquiere las bandas disponibles y permite alternar las vistas sin repetir el barrido. Estimar máximos y ampliar localmente. |
 
@@ -41,6 +41,8 @@ Consultar el [manual de usuario ilustrado](USER-MANUAL.es.md) para calibración,
 
 **Compatibilidad:** exclusivamente NanoVNA-F v1 original, STM32F103VE. No instalar el BIN en NanoVNA-F V2/V3, H o H4. Los demás targets heredados quedan fuera de la validación de esta RC.
 
-RC4 consolida UX1, UX2 y UX3, validadas por el mantenedor: fuentes comprimidas sin pérdida, estados SOL más claros, recuperación al cancelar, unidades globales y menú RF Toolbox. Conserva el TDR con zoom de RC3. Filter Check permanece en **RF Toolbox → Transmission S21 → Filter Check**. Consultar [VALIDATION.md](VALIDATION.md) y el [registro de imagen RC4](verification/rc04/final-image.md) para el estado del binario definitivo. La [incidencia #866 de Saver](https://github.com/NanoVNA-Saver/nanovna-saver/issues/866) afecta la calibración en PC de las versiones 0.6.8/0.7.3; no requiere cambios de firmware. Consultá [las instrucciones RC4](RC4-PUBLICATION.md) y [las limitaciones conocidas](VALIDATION.md) antes de actualizar el instrumento.
+**RC5 es una corrección puntual para F1** al salir de PC Link, basada en el código exacto de RC4. Descarta resultados remotos volátiles y reinicializa el receptor RF y los estados de sintonía al retornar al modo autónomo. No cambia PC Link 0.3.0, los formatos de calibración ni los algoritmos de medición. LU1WBA confirmó la validación física de RC5 el 27/12/2026; consultar [registro y protocolo de prueba RC5](verification/rc05/README.md).
+
+RC4 consolida UX1, UX2 y UX3, validadas por el mantenedor: fuentes comprimidas sin pérdida, estados SOL más claros, recuperación al cancelar, unidades globales y menú RF Toolbox. Conserva el TDR con zoom de RC3. Filter Check permanece en **RF Toolbox → Transmission S21 → Filter Check**. Consultar [VALIDATION.md](VALIDATION.md) y el [registro de imagen RC4](verification/rc04/final-image.md) para el estado del binario definitivo. La [incidencia #866 de Saver](https://github.com/NanoVNA-Saver/nanovna-saver/issues/866) afecta la calibración en PC de las versiones 0.6.8/0.7.3; no requiere cambios de firmware. Consultá [las instrucciones de compilación e instalación](BUILD.md) y [las limitaciones conocidas](VALIDATION.md) antes de actualizar el instrumento.
 
 Agradecimientos a HamRadioDude, DiSlord, edy555 y a la comunidad NanoVNA. Desarrollo y validación física de RF Toolbox: Leonardo (LU1WBA), con asistencia de IA. Licencia [GNU GPL v3](LICENSE). Ver [AUTHORS.md](AUTHORS.md).

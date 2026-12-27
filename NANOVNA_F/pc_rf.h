@@ -1,5 +1,5 @@
 /* RF adapter for exclusive PC Link, included after dt_ui.c. GPL-3.0-or-later.
- * Never changes local sweep settings, calibration state, or Flash. */
+ * Never changes local sweep settings, saved calibration state, or Flash. */
 static const s21_meta_t *pc_s21_meta;
 static const properties_t *pc_s21_props;
 static bool pc_s11_exact;
@@ -8,8 +8,19 @@ static bool pc_s11_ready(uint32_t lo,uint32_t hi){
     && current_props._reserved!=DT_CAL_STARTER && cal_sweep_points>=2 && cal_sweep_points<=SWEEP_POINTS_MAX
     && cal_frequency0<=lo && cal_frequency1>=hi && cal_frequency1>cal_frequency0;
 }
-bool pc_rf_prepare(uint32_t lo,uint32_t hi,unsigned n,bool corrected){
+static void pc_rf_reset(void){
   pc_s21_meta=NULL;pc_s21_props=NULL;pc_s11_exact=false;
+}
+/* Remote samples share the local arrays; no result or unfinished ISO
+ * standard can remain valid after the handoff. Preserve slot and grid. */
+static void pc_rf_end_session(void){
+  pc_rf_reset();
+  memset(measured,0,sizeof measured);
+  T21.have=T21.step=T21.busy=T21.calibrated=0;
+  T21.msg=NULL;
+}
+bool pc_rf_prepare(uint32_t lo,uint32_t hi,unsigned n,bool corrected){
+  pc_rf_reset();
   if(!corrected)return true;
   if(!pc_s11_ready(lo,hi))return false;
   pc_s11_exact=cal_frequency0==lo && cal_frequency1==hi && cal_sweep_points==n;

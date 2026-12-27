@@ -664,7 +664,7 @@ int main(void) {
 #endif
 #ifdef DT_F1                                // never run on a real unit: say so, for reports
 #ifdef DT_F1_TDR
-  text(LCD_W / 2, 440, &dt_font_body, C_MUTED, C_BG, 1, "RF Toolbox V0.4.0-RC4");
+  text(LCD_W / 2, 440, &dt_font_body, C_MUTED, C_BG, 1, "RF Toolbox V0.4.0-RC5");
 #elif defined(DT_F1_FILTER)
   text(LCD_W / 2, 440, &dt_font_body, C_MUTED, C_BG, 1, "RF Toolbox V0.4-RFa2d");
 #else
@@ -717,7 +717,10 @@ int main(void) {
         else if (released) break;
       }
       f1_usb_stop();
-      T21.have=0; /* remote scan overwrote measured[1]; never present it as local */
+      pc_rf_end_session();
+      U.have=false; U.tune_have=0;
+      redraw_request=REDRAW_ALL; /* no pending plot notification from before USB */
+      dt_pc_restore_failed=!rf_restore_after_pc(frequency0);
       while (buttons() & BTN_MID) { (void)now_ms(); delay_ms(5); }
       operation_requested=OP_NONE;
       dt_go(V_ADV,A_PC_LINK);

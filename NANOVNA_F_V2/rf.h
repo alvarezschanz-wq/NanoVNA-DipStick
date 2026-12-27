@@ -26,3 +26,6 @@ int  rf_v3_lmx(void);                     /* 1: LMX2572-type synthesizers, 0: MA
 #ifdef DT_F1_S21
 int rf_measure_s21(cf_t *g, uint32_t nsamp);
 #endif
+#ifdef DT_F1_USB
+int rf_restore_after_pc(uint32_t local_freq); /* RF-only warm restart, no Flash writes */
+#endif

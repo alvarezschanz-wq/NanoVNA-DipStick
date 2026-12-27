@@ -40,7 +40,7 @@ ifeq ($(FILTER),1)
 DS_VERSION = V0.4-RF-Toolbox-alpha2d
 DS_DEFS += -DDT_F1_FILTER -DDT_F1_PC_O2
 ifeq ($(TDR),1)
-DS_VERSION = V0.4.0-RC4
+DS_VERSION = V0.4.0-RC5
 DS_DEFS += -DDT_F1_TDR
 endif
 endif
@@ -127,8 +127,8 @@ test-navigation: $(F1_FONT)
 # Explicit staging only; do not write to the instrument automatically.
 ifeq ($(S21)$(USB)$(FILTER),111)
 ifeq ($(TDR),1)
-FLASH_DIR = build/flash-rc4
-IMAGE_FLAGS = --toolbox --tdr
+FLASH_DIR = build/flash-rc5
+IMAGE_FLAGS = --toolbox --tdr --rc5
 else
 FLASH_DIR = build/flash-alpha2d
 IMAGE_FLAGS = --toolbox
@@ -153,3 +153,9 @@ test-tdr:
 	@mkdir -p build/tdr_test
 	$(HOSTCC) -std=c11 -O2 -Wall -Wextra -Werror -fsanitize=undefined -fno-sanitize-recover=undefined -o build/tdr_test/test ../tools/sim/tdr_test.c -lm
 	build/tdr_test/test
+
+.PHONY: test-rf-restart
+test-rf-restart:
+	@mkdir -p build/rf_restart_test
+	$(HOSTCC) -std=c11 -O1 -g -Wall -Wextra -Wno-unused-parameter -Wno-unused-function -fsanitize=undefined -fno-sanitize-recover=undefined -I. -I../NANOVNA_F_V2 -I.. -I../vna_modules -o build/rf_restart_test/test ../tools/sim/f1_rf_restart_test.c si5351_f.c aic3204_f.c
+	build/rf_restart_test/test

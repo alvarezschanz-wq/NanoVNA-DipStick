@@ -86,5 +86,27 @@ int main(void) {
   request("cal off\r");collect(out,sizeof out);request("scan 1000000 30000000 11\r");assert(pc.active);bus_reset();assert(!pc.active&&!pc.valid&&!pc.calibrated);
   req(0,9,1,0,0);complete(0);request("ping\r");collect(out,sizeof out);assert(!strcmp(out,"pong\r\nch> "));
   puts("PASS 201-point streaming, both channels, scan masks, bounds, calibration rejection, failed scan and reset");
+  /* Same software cleanup function called after physical detach in stop.
+     Cover interrupted RF acquisition, partial output, partial command,
+     and repeated sessions, with a fresh RAW state each time. */
+  for(unsigned scenario=0;scenario<3;scenario++){
+    request("cal on\r");collect(out,sizeof out);assert(pc.calibrated);
+    if(scenario==0){request("scan 1000000 30000000 201 7\r");assert(pc.active);}
+    if(scenario==1){request("scan 1000000 30000000 11 7\r");
+      for(unsigned k=0;k<100&&!tx_busy;k++)bulk_poll();
+      assert(tx_busy&&pc.stream&&pc.valid);}
+    if(scenario==2){feed("sca",3);assert(line_n==3);}
+    ctrl_out=1;ctrl_status=1;ctrl_left=12;ctrl_zlp=1;ctrl_ptr=dev;pending_cfg=1;
+    unsigned prev_samples=samples;
+    session_clear();
+    assert(!configured&&!pc.active&&!pc.valid&&!pc.stream&&!pc.calibrated);
+    assert(!rx_pending&&!rx_n&&!rx_pos&&!line_n&&!reply&&!reply_zlp&&!tx_busy);
+    assert(!ctrl_out&&!ctrl_status&&!ctrl_left&&!ctrl_zlp&&!ctrl_ptr&&pending_cfg==0xff&&pending_addr==0xff);
+    bulk_poll();assert(samples==prev_samples);
+    bus_reset();req(0,9,1,0,0);complete(0);
+    request("cal\r");collect(out,sizeof out);assert(!strcmp(out,"RAW (host calibration)\r\nch> "));
+    request("ping\r");collect(out,sizeof out);assert(!strcmp(out,"pong\r\nch> "));
+  }
+  puts("PASS RC5 exit while scanning, streaming or receiving: all session state discarded; reentry RAW");
   puts("ALL USB LOGIC TESTS PASSED (not physical USB)");
 }

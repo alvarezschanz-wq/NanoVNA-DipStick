@@ -271,6 +271,33 @@ int main(void) {
   assert(fabsf(pc_rf_value(1,0)[0]-.3225f)<1e-6);
   assert(erase_count==writes&&!memcmp(&local,&current_props,sizeof local));
   puts("PASS remote RF adapter, known S11/S21 correction, raw mode, out-of-range rejection and no Flash writes");
+  /* RC5: exit PC Link after a corrected or partial scan. Both borrowed
+     arrays must become invalid, but the complete calibration area and
+     the selected local S11/S21 settings must stay byte-for-byte intact. */
+  static uint8_t flash_before[0xb000];
+  memcpy(flash_before,(const void *)(uintptr_t)BASE,sizeof flash_before);
+  T21.lo=1000000;T21.hi=30000000;T21.n=201;T21.mk=100;T21.phase=1;
+  assert(pc_rf_prepare(1000000,30000000,201,true));
+  T21.have=T21.calibrated=T21.step=T21.busy=1;T21.msg="pending";
+  assert(pc_rf_sample(0,0,1000000,true));
+  assert(pc_rf_sample(1,0,1000000,true));
+  for(unsigned repeat=0;repeat<3;repeat++){
+    pc_rf_end_session();
+    assert(!pc_s21_meta&&!pc_s21_props&&!pc_s11_exact);
+    assert(!T21.have&&!T21.step&&!T21.busy&&!T21.calibrated&&!T21.msg);
+    assert(T21.lo==1000000&&T21.hi==30000000&&T21.n==201&&T21.mk==100&&T21.slot==0&&T21.phase==1);
+    for(unsigned c=0;c<2;c++)for(unsigned i=0;i<201;i++)
+      assert(!measured[c][i][0]&&!measured[c][i][1]);
+    assert(erase_count==writes&&!memcmp(&local,&current_props,sizeof local));
+    assert(!memcmp(flash_before,(const void *)(uintptr_t)BASE,sizeof flash_before));
+    /* Previously saved calibration works again with a fresh local sweep. */
+    assert(dt_s21_sweep(false)&&T21.have&&T21.calibrated);
+    assert(fabsf(S21_LIVE[100][0]-.5f)<1e-6);
+    assert(pc_rf_prepare(1000000,30000000,201,true));
+    assert(pc_rf_sample(1,100,15500000,true));
+  }
+  puts("PASS RC5 repeated PC handoff: no stale sample, same grid/slot, fresh calibrated S21, identical Flash and SOL");
+
 
 #ifdef DT_F1_FILTER
   /* Integrated S21 model + calibration/RF adapter + physical renderer. */
