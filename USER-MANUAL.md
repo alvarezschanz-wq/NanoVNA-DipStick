@@ -1,6 +1,6 @@
 # DipStick-F RF Toolbox — User manual
 
-**Firmware v0.4.0-RC5 · Original NanoVNA-F (first generation, STM32F103VE)**
+**Firmware v0.4.0 · Original NanoVNA-F (first generation, STM32F103VE)**
 
 Independent build maintained by LU1WBA. Report issues in the [RF Toolbox fork](https://github.com/alvarezschanz-wq/NanoVNA-DipStick/issues).
 
@@ -47,7 +47,7 @@ Use suitable 50 Ω calibration standards and adapters. Disconnect transmitters, 
 | Cutoff, bandwidth, rejection or filter shape | Filter Check |
 | Location of reflections in a coaxial cable | TDR Analyzer |
 
-<img src="doc/rf-toolbox/manual/about-rc4.png" width="220" alt="RC4 About (simulator)">
+<img src="doc/rf-toolbox/manual/about-v040.png" width="220" alt="v0.4.0 About (simulator)">
 
 ## 2. Controls and navigation
 
@@ -68,7 +68,7 @@ The interface is organized as menus and full-screen measurement tools. From the 
 
 The direction of the physical controls follows screen orientation and **Settings → Jog direction**. Numeric frequency entry is a touch keypad; a short middle press accepts a frequency in MHz. PC Link is a special modal screen: use the hardware middle button to exit, not the normal touch navigation. During synchronous calibration or TDR acquisition, allow the current operation to finish.
 
-The status bar includes battery and calibration information. `CAL OK` indicates a suitable calibration is available for the current context; it is not an accuracy guarantee. `NO CAL` / `RAW` means the relevant correction is unavailable or disabled. S11, S21 and TDR use different calibration criteria.
+The status bar includes battery and calibration information. BAT4 battery detection runs only at startup; the display uses a smoothed voltage estimate, while Settings → About shows instantaneous BAT RAW, x2/x11.1 divider and PA15, PC0, VDDA, ADC and REF. A missing valid reading is shown as `--%`. Allow about 45–60 seconds after connecting or removing USB for the percentage to settle; it is not a precise state-of-charge measurement. Do not modify hardware based on these diagnostics. `CAL OK` indicates a suitable calibration is available for the current context; it is not an accuracy guarantee. `NO CAL` / `RAW` means the relevant correction is unavailable or disabled. S11, S21 and TDR use different calibration criteria.
 
 ### 2.1 Global units and consistent navigation
 
@@ -204,7 +204,7 @@ PC Link temporarily gives the computer control of sweep frequency and data acqui
 4. Enter the desired sweep Start/Stop in Saver, within 50 kHz–1300 MHz. Start a single sweep. The device accepts 2–201 points per segment; Saver can combine multiple segments (10 and 20 segments have been tested). More segments increase acquisition time.
 5. For calibrated measurements, use Saver's calibration workflow with the appropriate standards and reference planes; follow its own UI documentation. Configure the plots for S11 and/or S21 and save/export using Saver's supported features. Repeat calibration if changing the sweep or connection requires it.
 6. For continuous measurements use Saver's continuous sweep option. Stop acquisition before disconnecting. Disconnect in Saver, unplug USB, then press the **physical middle button** to return to RF Toolbox. Simply unplugging the cable does not exit the modal screen. No reboot is required in normal operation.
-The same PC Link 0.3.0 protocol supports [DipDesk RF Toolbox RC1](https://github.com/alvarezschanz-wq/DipDesk) with host correction. Stop acquisition, click DISCONNECT, unplug USB and press the hardware middle key. RC5 discards remote samples and restarts only the RF subsystem on exit; local calibration records are not altered. Allow the RF Toolbox menu to return before starting a local sweep. If "RF restart failed" appears, record it, retry PC Link or reboot; report the sequence. Physical RC5 acceptance is pending.
+The same PC Link 0.3.0 protocol supports [DipDesk RF Toolbox RC1](https://github.com/alvarezschanz-wq/DipDesk) with host correction. Stop acquisition, click DISCONNECT, unplug USB and press the hardware middle key. The RC5 recovery integrated in v0.4.0 discards remote samples and restarts only the RF subsystem on exit; local calibration records are not altered. Allow the RF Toolbox menu to return before starting a local sweep. If "RF restart failed" appears, record it, retry PC Link or reboot; report the sequence.
 
 
 ### 5.2 Choose exactly one correction strategy

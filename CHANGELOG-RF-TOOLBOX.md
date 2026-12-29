@@ -1,5 +1,13 @@
 # RF Toolbox changelog
 
+## v0.4.0 — RC5 + BAT4 integration (F1 only)
+
+- Merge the individually hardware-tested RC5 and BAT4 branches from their common RC4 base.
+- Keep the RC5 PC Link RF warm restart, protocol 0.3.0 and standalone local calibration recovery.
+- Integrate BAT4 boot-only x2/x11.1 battery divider detection, conditional weak PA15 probe, voltage EMA and About diagnostics.
+- No changes to measurement algorithms, stored formats, bootloader, linker or non-F1 targets.
+- Native and ARM structural checks passed; integrated physical acceptance is pending. See [v0.4.0 record](verification/v040/README.md).
+
 ## v0.4.0-RC5 — release candidate, F1 hardware accepted by maintainer
 
 - F1 only: detach PC Link, discard CDC command/scan/stream and PC correction state, invalidate shared S11/S21 samples and incomplete S21 ISO state. Preserve local grid, slot, calibration tables and Flash.

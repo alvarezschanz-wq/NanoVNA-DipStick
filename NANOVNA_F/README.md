@@ -1,4 +1,6 @@
-# DipStick for the original NanoVNA-F (experimental)
+# DipStick for the original NanoVNA-F
+
+> **RF Toolbox v0.4.0:** use [BUILD.md](../BUILD.md), the [user manual](../USER-MANUAL.md) and [integration record](../verification/v040/README.md). The historical upstream port notes below are not current RF Toolbox compatibility, feature or installation instructions. For this fork use only verified `update.bin`; never use `update.all` or erase the stock bootloader.
 
 This folder is a DipStick build for the original NanoVNA-F: the 4.3 inch unit by BH5HNU / Deepelec,
 hardware 2.3 and 3.1. It is **not** for the NanoVNA-F V2 or V3, which have their own files.

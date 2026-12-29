@@ -1,6 +1,6 @@
 # DipStick-F RF Toolbox
 
-**Extended firmware for the original NanoVNA-F (first generation)** · **v0.4.0-RC5**
+**Extended firmware for the original NanoVNA-F (first generation)** · **v0.4.0**
 
 **Independent community build, not an official DipStick release.** Maintained by Leonardo (LU1WBA); report RF Toolbox issues in [this fork](https://github.com/alvarezschanz-wq/NanoVNA-DipStick/issues), not upstream.
 
@@ -45,7 +45,7 @@ The [complete illustrated user manual](USER-MANUAL.md) includes step-by-step cal
 
 > **Only for the original NanoVNA-F v1 based on STM32F103VE, using the F1 build. Do not flash this image onto NanoVNA-F V2/V3, H or H4.** Other hardware targets in the inherited source tree are not part of this release's validation.
 
-**RC5 is a focused F1 PC Link exit-recovery release candidate** based on the exact RC4 source. It clears volatile remote results and reinitializes the RF receiver and tuning shadows when leaving the modal PC Link session. No change to PC Link 0.3.0, stored calibration formats or measurement algorithms. LU1WBA reported successful F1 hardware acceptance on 2026-12-27; see [RC5 validation record and checklist](verification/rc05/README.md).
+**v0.4.0 integrates RC5 and BAT4.** RC5 restores the RF subsystem after PC Link exit; BAT4 detects the battery divider (x2 or x11.1) at startup, smooths the battery percentage and provides raw diagnostics in Settings → About. Both components were individually accepted on physical F1 hardware; BAT4 also received two positive HW3.1 battery reports. The integrated image has passed native regressions and the ARM build; its final physical acceptance is pending. See the [v0.4.0 integration record](verification/v040/README.md). PC Link 0.3.0, calibration formats, measurement algorithms, bootloader and Flash layout are unchanged.
 
 RC4 consolidates the maintainer-tested UX1, UX2 and UX3: lossless font packing, clearer SOL states, cancel recovery, global units and the RF Toolbox menu. RC3 TDR peak estimation and zoom are retained. Filter Check remains under **RF Toolbox → Transmission S21 → Filter Check**. See [validation](VALIDATION.md) and the [RC4 image record](verification/rc04/final-image.md) for the exact build status. A host-side calibration issue in Saver 0.6.8/0.7.3 is documented in [issue #866](https://github.com/NanoVNA-Saver/nanovna-saver/issues/866); no firmware change is required. Read the [known limitations](VALIDATION.md) and [installation instructions](BUILD.md) before updating the instrument.
 

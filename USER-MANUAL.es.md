@@ -1,6 +1,6 @@
 # DipStick-F RF Toolbox — Manual de usuario
 
-**Firmware v0.4.0-RC5 · NanoVNA-F original (primera generación, STM32F103VE)**
+**Firmware v0.4.0 · NanoVNA-F original (primera generación, STM32F103VE)**
 
 Compilación independiente de LU1WBA. Reportar problemas en [RF Toolbox](https://github.com/alvarezschanz-wq/NanoVNA-DipStick/issues).
 
@@ -47,7 +47,7 @@ Utilizar estándares de calibración de 50 Ω y adaptadores adecuados. Desconect
 | Corte, ancho de banda, rechazo o forma de filtro | Filter Check |
 | Localización de reflexiones en coaxiales | TDR Analyzer |
 
-<img src="doc/rf-toolbox/manual/about-rc4.png" width="220" alt="RC4 About (simulator)">
+<img src="doc/rf-toolbox/manual/about-v040.png" width="220" alt="v0.4.0 About (simulator)">
 
 Los ejemplos de distancia en metros presuponen Settings → Units = Metric. Las pantallas de medición sin cambios conservan ilustraciones anteriores del simulador; las nuevas pantallas de menús, unidades y estados SOL se generan con RC4.
 
@@ -70,7 +70,7 @@ La interfaz combina menús y herramientas de medición a pantalla completa. Desd
 
 El sentido de los mandos físicos depende de la orientación de pantalla y de **Settings → Jog direction**. La entrada de frecuencias utiliza teclado táctil; la pulsación corta central acepta el número ingresado en MHz. PC Link es una pantalla modal especial: se sale con el botón físico central, no mediante la navegación táctil normal. En calibraciones o adquisiciones TDR sincrónicas, dejar finalizar la operación en curso.
 
-La barra superior informa batería y estado de calibración. `CAL OK` indica que existe una calibración adecuada para el contexto actual; no garantiza exactitud. `NO CAL` / `RAW` indica que la corrección correspondiente no está disponible o está desactivada. S11, S21 y TDR tienen criterios diferentes.
+La barra superior informa batería y estado de calibración. BAT4 detecta el divisor al encender; el porcentaje usa una estimación de tensión filtrada y About muestra BAT RAW instantáneo, divisor x2/x11,1, PA15, PC0, VDDA, ADC y REF. Una lectura inválida se indica con `--%`. Dejar unos 45–60 s después de conectar o desconectar USB para que se estabilice el indicador; no es un instrumento preciso de estado de carga. No modificar el hardware basándose en este diagnóstico. `CAL OK` indica que existe una calibración adecuada para el contexto actual; no garantiza exactitud. `NO CAL` / `RAW` indica que la corrección correspondiente no está disponible o está desactivada. S11, S21 y TDR tienen criterios diferentes.
 
 ### 2.1 Unidades y navegación coherentes
 
@@ -206,7 +206,7 @@ PC Link entrega temporalmente a la computadora el control de las frecuencias y a
 4. Ingresar Start/Stop en Saver dentro de 50 kHz–1300 MHz. Comenzar con un barrido único. El equipo admite 2–201 puntos por segmento; Saver puede combinar varios segmentos (se ensayaron 10 y 20). Más segmentos incrementan el tiempo de adquisición.
 5. Para medir calibrado, utilizar el procedimiento de calibración de Saver con los estándares y planos de referencia adecuados, siguiendo la documentación de su propia interfaz. Elegir las gráficas S11 y/o S21 y guardar/exportar según las prestaciones de Saver. Recalibrar si el cambio de rango o conexiones lo requiere.
 6. Para medir continuamente utilizar la opción de barrido continuo de Saver. Detener la adquisición antes de desconectar. Desconectar desde Saver, retirar el USB y pulsar el **botón físico central** para retornar a RF Toolbox. Retirar el cable por sí solo no abandona la pantalla modal. En operación normal no hace falta reiniciar.
-El mismo protocolo PC Link 0.3.0 permite usar [DipDesk RF Toolbox RC1](https://github.com/alvarezschanz-wq/DipDesk), con corrección en la PC. Detener el barrido, pulsar DISCONNECT, desconectar el USB y pulsar el botón físico central. RC5 descarta los resultados remotos y reinicializa solamente el subsistema RF al salir; no altera los registros locales de calibración. Esperar el retorno al menú RF Toolbox antes de medir. Si aparece "RF restart failed", documentarlo, reintentar PC Link o reiniciar y reportar la secuencia. Falta la aceptación física de RC5.
+El mismo protocolo PC Link 0.3.0 permite usar [DipDesk RF Toolbox RC1](https://github.com/alvarezschanz-wq/DipDesk), con corrección en la PC. Detener el barrido, pulsar DISCONNECT, desconectar el USB y pulsar el botón físico central. La recuperación de RC5 integrada en v0.4.0 descarta los resultados remotos y reinicializa solamente el subsistema RF al salir; no altera los registros locales de calibración. Esperar el retorno al menú RF Toolbox antes de medir. Si aparece "RF restart failed", documentarlo, reintentar PC Link o reiniciar y reportar la secuencia.
 
 
 ### 5.2 Elegir una única estrategia de corrección

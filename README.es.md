@@ -1,6 +1,6 @@
 # DipStick-F RF Toolbox
 
-**Firmware ampliado para el NanoVNA-F original (primera generación)** · **v0.4.0-RC5**
+**Firmware ampliado para el NanoVNA-F original (primera generación)** · **v0.4.0**
 
 **Firmware comunitario independiente, no es una versión oficial de DipStick.** Mantenido por Leonardo (LU1WBA); reportar problemas de RF Toolbox en [este fork](https://github.com/alvarezschanz-wq/NanoVNA-DipStick/issues), no en el repositorio original.
 
@@ -39,9 +39,9 @@ Fotografías del NanoVNA-F en funcionamiento real.
 
 Consultar el [manual de usuario ilustrado](USER-MANUAL.es.md) para calibración, manejo, ejemplos y resolución de problemas. Más fotografías en la [galería del equipo](doc/rf-toolbox/photos) y en el [barrido real del filtro CW con NanoVNA Saver (20 segmentos)](verification/hardware-20261214/NanovnaSaver_DipStick_USB_20segmentos.webp). Las lecturas ilustran el funcionamiento; no certifican exactitud ni resolución.
 
-**Compatibilidad:** exclusivamente NanoVNA-F v1 original, STM32F103VE. No instalar el BIN en NanoVNA-F V2/V3, H o H4. Los demás targets heredados quedan fuera de la validación de esta RC.
+**Compatibilidad:** exclusivamente NanoVNA-F v1 original, STM32F103VE. No instalar el BIN en NanoVNA-F V2/V3, H o H4. Los demás targets heredados quedan fuera de la validación de esta versión.
 
-**RC5 es una corrección puntual para F1** al salir de PC Link, basada en el código exacto de RC4. Descarta resultados remotos volátiles y reinicializa el receptor RF y los estados de sintonía al retornar al modo autónomo. No cambia PC Link 0.3.0, los formatos de calibración ni los algoritmos de medición. LU1WBA confirmó la validación física de RC5 el 27/12/2026; consultar [registro y protocolo de prueba RC5](verification/rc05/README.md).
+**v0.4.0 integra RC5 y BAT4.** RC5 restaura el subsistema RF al salir de PC Link; BAT4 identifica el divisor de batería (x2 o x11,1) al encender, suaviza el porcentaje y muestra el diagnóstico instantáneo en Settings → About. Ambos componentes fueron validados por separado en hardware F1; BAT4 recibió además dos reportes positivos del indicador de batería en HW3.1. La imagen integrada superó las regresiones nativas y la compilación ARM; resta la aceptación física final. Consultar el [registro de integración](verification/v040/README.md). No cambia PC Link 0.3.0, formatos de calibración, algoritmos de medición, bootloader ni distribución de Flash.
 
 RC4 consolida UX1, UX2 y UX3, validadas por el mantenedor: fuentes comprimidas sin pérdida, estados SOL más claros, recuperación al cancelar, unidades globales y menú RF Toolbox. Conserva el TDR con zoom de RC3. Filter Check permanece en **RF Toolbox → Transmission S21 → Filter Check**. Consultar [VALIDATION.md](VALIDATION.md) y el [registro de imagen RC4](verification/rc04/final-image.md) para el estado del binario definitivo. La [incidencia #866 de Saver](https://github.com/NanoVNA-Saver/nanovna-saver/issues/866) afecta la calibración en PC de las versiones 0.6.8/0.7.3; no requiere cambios de firmware. Consultá [las instrucciones de compilación e instalación](BUILD.md) y [las limitaciones conocidas](VALIDATION.md) antes de actualizar el instrumento.
 

@@ -1,10 +1,12 @@
-# Validation and known limitations — RC5
+# Validation and known limitations — v0.4.0
+
+**v0.4.0 candidate:** merges RC5 and BAT4; both were individually hardware-tested. Integrated native and ARM checks pass, but integrated physical testing is not yet recorded. See the [exact image and release gate](verification/v040/README.md). BAT4 standalone HW3.1 battery reports: [issue #2](https://github.com/alvarezschanz-wq/NanoVNA-DipStick/issues/2) and [issue #3](https://github.com/alvarezschanz-wq/NanoVNA-DipStick/issues/3). Original F1 only; no F V2/V3, H or H4 compatibility is claimed.
 
 **RC5:** reported intermittent loss of standalone S21 after closing a PC Link session, resolved by reboot with calibrations retained. RC5 performs an RF-only warm restart and invalidates volatile session/results. Host tests and ARM structural build pass; the maintainer reported successful hardware validation on 2026-12-27. The exact physical root cause remains unproven; the result is functional acceptance, not a metrology certification. See the [RC5 acceptance record](verification/rc05/README.md).
 
 **RC4 integrates UX1–UX3, all maintainer-tested.** The exact RC4 image must separately pass the build and physical release gate: [RC4 final image](verification/rc04/final-image.md). Historical RC3 remains available for rollback.
 
-This is a functional release candidate, not a certified metrology instrument. RC1 hardware testing was performed by the maintainer on his original NanoVNA-F. See the detailed Spanish [RC validation record](verification/rc01/hardware.es.md) and [RC4 native regression logs](verification/rc04/ux-integration-native.log).
+This firmware is not a certified metrology instrument. RC1 hardware testing was performed by the maintainer on his original NanoVNA-F. See the detailed Spanish [RC validation record](verification/rc01/hardware.es.md) and [RC4 native regression logs](verification/rc04/ux-integration-native.log).
 
 | Evidence | Status |
 |---|---|
@@ -19,7 +21,7 @@ RC1 memory reference: text 162204 B, data 140 B, bss 58456 B, `_ebss=0x2000e4e8`
 
 Known limits: original F1 only; transmission correction is not full two-port SOLT; Filter Check values depend on span and calibration; AUTO may be ambiguous; TDR has spatial aliasing, window broadening and VF uncertainty; optional ULTRA has uncharacterized high-frequency residual errors and shares SOL slot 4 with This band only. Power interruption during shared calibration storage writes can cause data loss. Do not enlarge linker limits. No physical testing is claimed for other NanoVNA hardware variants.
 
-Before a stable release: normal bench/field use, repeated power cycles and tool transitions, independent load/known-length checks across TDR views, physical HPF/BRF checks, prolonged Saver sessions. Fix only reproducible defects in a new RC. Optional stack high-water measurement belongs in a separate diagnostic branch.
+For the stable release gate, repeat the focused integration hardware checklist in the exact image record. Physical HPF/BRF, quantitative TDR characterization and stack high-water remain documented limitations; they are not claims of the stable release. Fix only reproducible defects. Optional stack high-water measurement belongs in a separate diagnostic branch.
 
 [Real hardware photographs](doc/rf-toolbox/photos) document operation of the instrument. Displayed readings are not independent metrological reference results.
 
