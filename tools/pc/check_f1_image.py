@@ -22,6 +22,9 @@ RELEASE_MARKERS = (
     b"BAT RAW ", b" x11.1 ", b"PA15 KEEP", b"RF restart failed",
 )
 
+RELEASE_FORBIDDEN_MARKERS = (b"Enjoying DipStick? Scan to say thanks:",
+                             b"Buy me a coffee", b"YouTube: Dude Tested")
+
 def validate(data, toolbox=False, tdr=False, rc5=False, bat3=False, bat4=False, release=False):
     n = len(data)
     if not 8 <= n <= MAX_SIZE:
@@ -37,6 +40,10 @@ def validate(data, toolbox=False, tdr=False, rc5=False, bat3=False, bat4=False, 
                        TDR_MARKERS if tdr else MARKERS):
             if marker not in data:
                 raise ValueError(f'Missing expected marker: {marker.decode()}')
+    if release:
+        for marker in RELEASE_FORBIDDEN_MARKERS:
+            if marker in data:
+                raise ValueError(f"Unexpected promotional About marker: {marker.decode()}")
     return n
 
 def main():
@@ -49,7 +56,7 @@ def main():
     identity.add_argument('--bat3', action='store_true')
     identity.add_argument('--bat4', action='store_true')
     identity.add_argument('--release', action='store_true',
-                          help='Require exact v0.4.0 identity, BAT4 diagnostics and RC5 restart marker')
+                          help='Require exact v0.4.0 identity, BAT4 diagnostics, RC5 restart marker and no promotional About labels')
     args = parser.parse_args()
     try:
         n = validate(args.image.read_bytes(), toolbox=args.toolbox, tdr=args.tdr,

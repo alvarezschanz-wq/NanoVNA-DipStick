@@ -49,6 +49,8 @@ Use suitable 50 Ω calibration standards and adapters. Disconnect transmitters, 
 
 <img src="doc/rf-toolbox/manual/about-v040.png" width="220" alt="v0.4.0 About (simulator)">
 
+The release About screen retains original author and license credits, version and battery diagnostics; promotional QR codes are not displayed.
+
 ## 2. Controls and navigation
 
 The interface is organized as menus and full-screen measurement tools. From the main menu, open **RF Toolbox** for Transmission S21, PC Link and TDR Analyzer; Filter Check is inside Transmission S21. Each tool has its own on-screen keys at the bottom. Read the labels rather than assuming their physical order is the same everywhere.

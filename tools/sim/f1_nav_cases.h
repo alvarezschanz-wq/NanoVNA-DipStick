@@ -263,7 +263,7 @@ static int dt_sim_f1_nav(void) {
   dt_render(); expect("About fits graphics arena",!dt_gfx_overflow()); shot("about_v040");
   {
     uint8_t theme=DT_CFG_THEME;
-    bool all=true;
+    bool all=true, clean_about=true;
     for (int i=0;i<DT_THEME_COUNT;i++) {
       DT_CFG_THEME=i;
       sim_battery=(bat3_info_t){4200,2100,3300,2606,1489,BAT3_HALF,BAT3_KEEP};
@@ -277,6 +277,10 @@ static int dt_sim_f1_nav(void) {
       dt_go(V_ABOUT,0);dt_ui_draw(REDRAW_ALL);
       all &= M.battery==89 && dt_gfx_test_text("BAT RAW 4090mV x2 PA15 KEEP",-1) &&
              dt_gfx_test_text("PC0 2045mV VDDA 3300mV",-1) && !dt_gfx_overflow();
+      clean_about &= dt_gfx_test_text("Independent build",-1) &&
+                     !dt_gfx_test_text("Enjoying DipStick? Scan to say thanks:",-1) &&
+                     !dt_gfx_test_text("Buy me a coffee",-1) &&
+                     !dt_gfx_test_text("YouTube: Dude Tested",-1);
       if(i==0)shot("bat4_unplugged");
       unsigned flushes=sim_bat_flushes;
       dt_ui_draw(REDRAW_BATTERY);
@@ -298,6 +302,7 @@ static int dt_sim_f1_nav(void) {
       if(i==0)shot("bat4_x11_1");
     }
     expect("BAT3 live unplug, menu, About, single fault/recovery, unchanged reading and both profiles in five themes",all);
+    expect("RF Toolbox About: independent build, no promotional QR labels in five themes",clean_about);
     sim_battery=(bat3_info_t){3950,1975,3300,2451,1489,BAT3_HALF,BAT3_KEEP};
     DT_CFG_THEME=theme;
   }

@@ -47,7 +47,9 @@ Utilizar estándares de calibración de 50 Ω y adaptadores adecuados. Desconect
 | Corte, ancho de banda, rechazo o forma de filtro | Filter Check |
 | Localización de reflexiones en coaxiales | TDR Analyzer |
 
-<img src="doc/rf-toolbox/manual/about-v040.png" width="220" alt="v0.4.0 About (simulator)">
+<img src="doc/rf-toolbox/manual/about-v040.png" width="220" alt="v0.4.0 About (simulador)">
+
+La pantalla About de la versión final conserva los créditos y licencias originales, la versión y el diagnóstico de batería; no muestra códigos QR promocionales.
 
 Los ejemplos de distancia en metros presuponen Settings → Units = Metric. Las pantallas de medición sin cambios conservan ilustraciones anteriores del simulador; las nuevas pantallas de menús, unidades y estados SOL se generan con RC4.
 
