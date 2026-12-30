@@ -1,13 +1,13 @@
 # RF Toolbox changelog
 
-## v0.4.0 — RC5 + BAT4 integration (F1 only)
+## v0.4.0 — first stable release (F1 only), 2026-12-30
 
 - Merge the individually hardware-tested RC5 and BAT4 branches from their common RC4 base.
 - Keep the RC5 PC Link RF warm restart, protocol 0.3.0 and standalone local calibration recovery.
 - Integrate BAT4 boot-only x2/x11.1 battery divider detection, conditional weak PA15 probe, voltage EMA and About diagnostics.
 - No changes to measurement algorithms, stored formats, bootloader, linker or non-F1 targets.
 - Integrated R01 native, ARM and maintainer physical functional checks passed on 2026-12-30.
-- Final R02: remove promotional donation/social QR codes and captions from F1 About only, retaining GPL v3 attribution, version and battery diagnostics. Native and ARM checks passed; exact R02 physical verification pending. See [v0.4.0 record](verification/v040/README.md).
+- Final R02: remove promotional donation/social QR codes and captions from F1 About only, retaining GPL v3 attribution, version and battery diagnostics. Native and ARM checks passed; LU1WBA confirmed the focused R02 physical checks on 2026-12-30. The released binary is identical to R02. See [v0.4.0 record](verification/v040/README.md).
 
 ## v0.4.0-RC5 — release candidate, F1 hardware accepted by maintainer
 

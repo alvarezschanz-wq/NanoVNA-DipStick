@@ -447,7 +447,7 @@ Enter PC Link in RAW, connect Saver and set 4.431–4.433 MHz. Begin with one se
 
 ## 10. Limits and support
 
-RF Toolbox is a release candidate, not a metrological certification. S21 calibration is tracking/isolation only; the Filter Check algorithm characterizes the sampled shape; TDR is a bandpass impulse display with finite bandwidth, aliasing and VF uncertainty. Optional ULTRA performance has not been quantitatively characterized. HPF/BRF algorithms are covered by native tests; physical testing of all such filters is not claimed. See [VALIDATION.md](VALIDATION.md) for evidence and limits.
+RF Toolbox v0.4.0 is a stable functional release, not a metrological certification. S21 calibration is tracking/isolation only; the Filter Check algorithm characterizes the sampled shape; TDR is a bandpass impulse display with finite bandwidth, aliasing and VF uncertainty. Optional ULTRA performance has not been quantitatively characterized. HPF/BRF algorithms are covered by native tests; physical testing of all such filters is not claimed. See [VALIDATION.md](VALIDATION.md) for evidence and limits.
 
 For a reproducible issue, record instrument revision, firmware identification from Settings → About, tool, exact range/point count/slot, CAL or RAW status, standards and DUT, VF/view where relevant, steps and expected/actual results. Attach a photograph or safe measurement export if useful. Do not publish private calibration dumps or unrelated personal data. Report issues on this independent fork.
 

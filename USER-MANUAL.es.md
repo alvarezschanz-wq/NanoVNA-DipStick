@@ -449,7 +449,7 @@ Ingresar a PC Link en RAW, conectar Saver y ajustar 4,431–4,433 MHz. Comenzar 
 
 ## 10. Limitaciones y soporte
 
-RF Toolbox es una versión candidata, no una certificación metrológica. La calibración S21 corrige tracking/aislamiento; Filter Check caracteriza la forma muestreada; TDR es una respuesta impulsional pasabanda con ancho de banda finito, aliasing e incertidumbre de VF. El desempeño ULTRA opcional no ha sido caracterizado cuantitativamente. Los algoritmos HPF/BRF cuentan con pruebas nativas; no se afirma haber ensayado físicamente todos esos filtros. Consultar [VALIDATION.md](VALIDATION.md) para evidencia y límites.
+RF Toolbox v0.4.0 es una versión funcional estable, no una certificación metrológica. La calibración S21 corrige tracking/aislamiento; Filter Check caracteriza la forma muestreada; TDR es una respuesta impulsional pasabanda con ancho de banda finito, aliasing e incertidumbre de VF. El desempeño ULTRA opcional no ha sido caracterizado cuantitativamente. Los algoritmos HPF/BRF cuentan con pruebas nativas; no se afirma haber ensayado físicamente todos esos filtros. Consultar [VALIDATION.md](VALIDATION.md) para evidencia y límites.
 
 Para informar un problema reproducible, registrar revisión de hardware, identificador de firmware en Settings → About, herramienta, rango/puntos/slot, estado CAL o RAW, estándares y DUT, VF/vista cuando corresponda, pasos exactos y resultado esperado/observado. Adjuntar foto o exportación segura si ayuda. No publicar dumps privados de calibración ni datos personales ajenos al problema. Informar en los Issues de este fork independiente si están habilitados.
 

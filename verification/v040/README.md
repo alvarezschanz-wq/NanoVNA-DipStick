@@ -1,6 +1,6 @@
-# v0.4.0 — R01 integrated validation and R02 About-only final candidate
+# v0.4.0 — stable release validation (R01 + R02)
 
-Scope: original NanoVNA-F v1, STM32F103VE, including tested original-F hardware revisions. No NanoVNA-F V2/V3, H/H4, or multiplatform branch is included. Both R01 and R02 use the intended release identity V0.4.0. R01 and R02 are internal test labels, not public tags. Only the final verified R02 binary should be published.
+Scope: original NanoVNA-F v1, STM32F103VE, including tested original-F hardware revisions. No NanoVNA-F V2/V3, H/H4, or multiplatform branch is included. Both R01 and R02 use the intended release identity V0.4.0. R01 and R02 are internal test labels, not public tags. The final verified R02 binary is the v0.4.0 stable release image; the publication documentation commit does not change firmware source.
 
 ## Source and verification
 
@@ -29,15 +29,17 @@ LU1WBA reported that all physical tests were validated on 2026-12-30. The follow
 
 The maintainer requested removal of the upstream donation and social-media QR codes before stable release. R02 below is the resulting candidate; the R01 acceptance remains historical evidence of RC5 + BAT4 functionality. Keep RC5, BAT4 and earlier releases and tags as historical rollback points. No metrological certification or untested model support is implied.
 
-## R02 — About cleanup, final release candidate
+## R02 — About cleanup, accepted stable image
 
-- Based on the accepted R01 merge `29c2c30de2b79e95abd8e1efe5220d9b45d189b7`.
+- Based on the accepted R01 merge `29c2c30de2b79e95abd8e1efe5220d9b45d189b7`. R02 firmware source commit: `3033be7166787174dd619e1721d21768b6f32cde`.
 - F1 full RF Toolbox build only: exclude promotional QR assets, renderer calls and captions in About. Preserve credit/license text, version, battery diagnostics, Back and the existing RF Toolbox easter egg. No changes to RF, PC Link, measurement, calibration, storage, battery algorithms, linker or other target behavior. Upstream QR source remains in the repository for inherited targets and history.
 - Tests: all eight native suites PASS (including a new five-theme About label check); ARM GCC 14.2.1 build PASS, no warnings. Both exact QR byte arrays present in R01 are absent from R02, and the new strict release checker rejects the original promotional image. Two clean builds produce identical binaries.
 - ELF: text 159368 B, data 144 B, bss 58544 B. BIN 159512 B (580 B smaller than R01), 4328 B below 163840 B. Stack reservation unchanged at 6848 B (704 B above minimum).
 - SHA-256: `5427e47a46731cd2519c7a79a8d4b0d5073c395964a9abbd74665b3396968c3a`.
 - [Native regression](r02-native.log), [ARM build](r02-arm.log), [simulated About](../../doc/rf-toolbox/manual/about-v040.png).
 
-### R02 physical release gate — pending
+### R02 physical release gate — PASS (maintainer report, 2026-12-30)
 
-Install only the verified R02 update.bin on the original F1 using the normal update-drive procedure, stable power and a known-good rollback image. Check (1) About displays V0.4.0, credits, battery diagnostics and no QR/promotional labels; (2) Back, physical buttons and normal battery reading; (3) a quick S21 sweep with stored calibration and PC Link exit followed by another standalone sweep without reboot. Record the result before publishing the final image. Do not rebuild after acceptance; publish the exact binary with its checksum. Other revisions remain subject to their documented validation scope.
+LU1WBA confirmed completion of the final focused hardware check and the PowerShell Git import on 2026-12-30. The requested checklist covered About V0.4.0 with intact credits/diagnostics and no promotional QR labels; Back, physical buttons and battery indication; and S21 with stored calibration and PC Link exit followed by standalone measurement without reboot. The maintainer reported completion, not individual quantitative measurement logs; no additional independent exact-image HW3.1 acceptance was reported.
+
+**Publication authorization:** the R02 binary above is the stable v0.4.0 image. Distribute the exact 159512-byte update.bin with SHA-256 5427e47a46731cd2519c7a79a8d4b0d5073c395964a9abbd74665b3396968c3a. No firmware is rebuilt or modified in this documentation-only publication step. Preserve prior tags, releases and original bootloader. Functional validation only; no metrological certification.
